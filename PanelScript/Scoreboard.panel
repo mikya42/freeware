@@ -1,0 +1,20 @@
+# Edit the canvas or change these lines.
+app "Scoreboard"
+
+state team = "Home"
+state score = 0
+
+heading welcome "Game day"
+input teamName "Team name" => team
+text total team + " scored " + score
+divider rule
+button point "Add point" -> addPoint
+button clear "Reset score" -> reset
+
+action addPoint
+  set score = score + 1
+end
+
+action reset
+  set score = 0
+end
