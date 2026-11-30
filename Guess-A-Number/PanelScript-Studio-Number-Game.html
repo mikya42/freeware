@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PanelScript Studio</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#e9eff7;background:#0e141e;--surface:#161f2c;--line:#2b3849;--muted:#a8b8cb;--accent:#79edc1}
+*{box-sizing:border-box}
+body{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 24px;border-bottom:1px solid var(--line)}
+.brand{font-size:1.2rem;font-weight:800;letter-spacing:-.04em}
+.brand span{color:var(--accent)}
+nav,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;color:inherit;background:#222f41;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button:hover{background:#32445b}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:#10271f;font-weight:750}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid #65b8ff;outline-offset:2px}
+.areas{display:grid;grid-template-columns:minmax(270px,1fr) minmax(320px,1.25fr) minmax(210px,.65fr);gap:12px;padding:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h2{font-size:.88rem;margin:0}
+#source{width:100%;height:64vh;min-height:360px;display:block;resize:vertical;border:0;background:transparent;color:#d5fce8;padding:16px;font:14px/1.65 ui-monospace,monospace;tab-size:2}
+#workspace{min-height:64vh;background:#101823;padding:28px 18px;border-radius:0 0 12px 12px}
+#canvas{max-width:520px;margin:auto;border-radius:16px;background:#f8fafc;color:#152538;padding:24px;box-shadow:0 12px 36px #0005;overflow-wrap:anywhere}
+#canvas h1{margin:0 0 20px;font-size:1.65rem;letter-spacing:-.05em}
+#canvas h2,#canvas p{margin:0}
+#canvas button{background:#173f38;color:#fff;border:0;font-weight:650}
+#canvas input{width:100%;padding:9px;margin-top:6px;background:white;color:#152538;border:1px solid #a4b2c1;border-radius:7px}
+.widget{margin-top:8px;padding:8px;border:2px solid transparent;border-radius:8px}
+.design .widget{cursor:grab}
+.design .widget>*{pointer-events:none}
+.design .widget:hover,.design .selected{border-color:#187951}
+.design .drag-target{border-color:#227bcc;background:#deefff}
+#inspector{padding:15px;display:grid;gap:12px}
+#inspector label{display:grid;gap:5px;font-size:.85rem}
+#inspector input{width:100%;color:inherit;background:#101823;border:1px solid var(--line);border-radius:6px;padding:8px}
+small,#status{color:var(--muted)}
+#status{min-height:2.8em;padding:0 18px;margin:0;overflow-wrap:anywhere}
+#status.error{color:#ffaaa9}
+@media(max-width:950px){.areas{grid-template-columns:1fr 1fr}.inspect{grid-column:1/-1}}
+@media(max-width:650px){.areas{grid-template-columns:1fr}#source{height:360px}#workspace{min-height:340px}}
+
+.number-game{display:grid;gap:14px}
+.number-game [hidden]{display:none}
+.number-modes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.number-scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.number-scoreboard div{padding:14px;background:#e6eff3;border-radius:10px;display:grid;text-align:center}
+.number-scoreboard strong{font-size:2rem;color:#173f38}
+.number-game form{display:grid;gap:8px}
+.number-game [role=alert]{color:#912727}
+.number-game [role=status]{font-weight:600}
+.number-game p:empty{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Panel<span>Script</span> Studio</div>
+  <nav aria-label="Project">
+    <button id="open">Open .panel</button><input type="file" id="file" accept=".panel,text/plain" hidden>
+    <button id="save">Save .panel</button>
+    <button id="export">Export app</button>
+  </nav>
+</header>
+<main class="areas">
+  <section class="panel">
+    <div class="bar"><h2><label for="source">Source</label></h2><button id="formatExample">Insert example</button></div>
+    <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  </section>
+  <section class="panel">
+    <div class="bar"><h2>Canvas</h2><div class="tools"><button id="design">Design</button><button id="run" class="primary">Run app</button></div></div>
+    <div class="bar tools" id="palette" aria-label="Add a component">
+      <button data-add="heading">Heading</button><button data-add="text">Text</button><button data-add="input">Input</button><button data-add="button">Button</button><button data-add="divider">Divider</button>
+    </div>
+    <div id="workspace"><article id="canvas"></article></div>
+  </section>
+  <section class="panel inspect">
+    <div class="bar"><h2>Properties</h2></div>
+    <div id="inspector"></div>
+  </section>
+</main>
+<p id="status" role="status" aria-live="polite"></p>
+<script id="language">
+/* PanelScript interpreter. This file also works as a Node module. */
+const PanelScript = (() => {
+  const name = '[A-Za-z_][A-Za-z_0-9]*';
+  const widgets = ['heading', 'text', 'input', 'button', 'divider', 'numbergame'];
+  const rank = {'==': 1, '!=': 1, '<': 2, '>': 2, '<=': 2, '>=': 2, '+': 3, '-': 3, '*': 4, '/': 4, '%': 4};
+
+  function expression(source) {
+    const tokens = [];
+    const lexer = /\s+|"(?:[^"\\]|\\.)*"|\d+(?:\.\d+)?|[A-Za-z_]\w*|==|!=|<=|>=|[+*/%()<>-]/y;
+    while (lexer.lastIndex < source.length) {
+      const offset = lexer.lastIndex;
+      const token = lexer.exec(source);
+      if (!token) throw Error('Unexpected character at expression column ' + (offset + 1));
+      if (token[0].trim()) tokens.push(token[0]);
+    }
+    let i = 0;
+    function read(min = 1) {
+      const token = tokens[i++];
+      let node;
+      if (token === '(') {
+        node = read();
+        if (tokens[i++] !== ')') throw Error('Expected )');
+      } else if (token === '-') node = {neg: read(5)};
+      else if (token?.startsWith('"')) node = {value: JSON.parse(token)};
+      else if (/^\d/.test(token ?? '')) node = {value: Number(token)};
+      else if (token === 'true' || token === 'false') node = {value: token === 'true'};
+      else if (/^[A-Za-z_]/.test(token ?? '')) node = {ref: token};
+      else throw Error('Expected a value');
+      while (Object.hasOwn(rank, tokens[i]) && rank[tokens[i]] >= min) {
+        const op = tokens[i++];
+        node = {left: node, op, right: read(rank[op] + 1)};
+      }
+      return node;
+    }
+    const result = read();
+    if (i !== tokens.length) throw Error('Unexpected token ' + tokens[i]);
+    return result;
+  }
+
+  function compile(source) {
+    const program = {title: 'Untitled app', state: new Map(), actions: new Map(), widgets: []};
+    const ids = new Set();
+    let action, hasTitle = false;
+    const fail = (line, message) => { throw Error('Line ' + (line + 1) + ' · ' + message); };
+    source.split(/\r?\n/).forEach((raw, line) => {
+      const value = raw.trim();
+      if (!value || value.startsWith('#')) return;
+      try {
+        let m;
+        if (action) {
+          if (value === 'end') { action = undefined; return; }
+          m = value.match(new RegExp('^set (' + name + ')\\s*=\\s*(.+)$'));
+          if (!m) throw Error('Expected set or end');
+          action.push({target: m[1], expr: expression(m[2]), line});
+        } else if ((m = value.match(/^app\s+("(?:[^"\\]|\\.)*")$/))) {
+          if (hasTitle) throw Error('App title already declared');
+          program.title = JSON.parse(m[1]);
+          hasTitle = true;
+        } else if ((m = value.match(new RegExp('^state (' + name + ')\\s*=\\s*(.+)$')))) {
+          if (program.state.has(m[1])) throw Error('Duplicate state ' + m[1]);
+          if (['true','false'].includes(m[1])) throw Error('Reserved state name ' + m[1]);
+          program.state.set(m[1], {expr: expression(m[2]), line});
+        } else if ((m = value.match(new RegExp('^action (' + name + ')$')))) {
+          if (program.actions.has(m[1])) throw Error('Duplicate action ' + m[1]);
+          action = [];
+          program.actions.set(m[1], action);
+        } else if ((m = value.match(new RegExp('^(' + widgets.join('|') + ') (' + name + ')(?:\\s+(.*))?$')))) {
+          const [, kind, id, tail = ''] = m;
+          if (ids.has(id)) throw Error('Duplicate component ID ' + id);
+          ids.add(id);
+          const widget = {kind, id, line, raw: tail};
+          if (kind === 'input') {
+            const binding = tail.match(new RegExp('^("(?:[^"\\\\]|\\\\.)*")\\s*=>\\s*(' + name + ')$'));
+            if (!binding) throw Error('Expected "Input label" => stateName');
+            widget.label = JSON.parse(binding[1]);
+            widget.target = binding[2];
+          } else if (kind === 'button') {
+            const handler = tail.match(new RegExp('^(.+)\\s*->\\s*(' + name + ')$'));
+            if (!handler) throw Error('Expected label expression -> actionName');
+            widget.expr = expression(handler[1]);
+            widget.handler = handler[2];
+          } else if (!['divider', 'numbergame'].includes(kind)) widget.expr = expression(tail);
+          else if (tail) throw Error(kind + ' only accepts an ID');
+          program.widgets.push(widget);
+        } else throw Error('Unknown declaration');
+      } catch (error) { fail(line, error.message); }
+    });
+    if (action) throw Error('Expected end to close the last action');
+    function validate(node, scope, line) {
+      if (!node) return;
+      if (node.ref && !scope.has(node.ref)) fail(line, 'Unknown state ' + node.ref);
+      for (const child of [node.neg, node.left, node.right]) validate(child, scope, line);
+    }
+    const prior = new Set();
+    for (const [id, {expr, line}] of program.state) {
+      validate(expr, prior, line);
+      prior.add(id);
+    }
+    for (const statements of program.actions.values()) {
+      for (const {target, expr, line} of statements) {
+        if (!prior.has(target)) fail(line, 'Unknown state ' + target);
+        validate(expr, prior, line);
+      }
+    }
+    for (const {expr, target, handler, line} of program.widgets) {
+      validate(expr, prior, line);
+      if (target && !prior.has(target)) fail(line, 'Unknown state ' + target);
+      if (handler && !program.actions.has(handler)) fail(line, 'Unknown action ' + handler);
+    }
+    return program;
+  }
+
+  function evaluate(node, state) {
+    if (Object.hasOwn(node, 'value')) return node.value;
+    if (node.ref) return state.get(node.ref);
+    if (node.neg) return -Number(evaluate(node.neg, state));
+    const a = evaluate(node.left, state), b = evaluate(node.right, state);
+    switch (node.op) {
+      case '+': return typeof a === 'string' || typeof b === 'string' ? String(a) + String(b) : Number(a) + Number(b);
+      case '-': return Number(a) - Number(b);
+      case '*': return Number(a) * Number(b);
+      case '/': return Number(a) / Number(b);
+      case '%': return Number(a) % Number(b);
+      case '==': return a === b;
+      case '!=': return a !== b;
+      case '<': return a < b;
+      case '>': return a > b;
+      case '<=': return a <= b;
+      case '>=': return a >= b;
+    }
+  }
+
+  function start(program) {
+    const state = new Map();
+    for (const [id, {expr}] of program.state) state.set(id, evaluate(expr, state));
+    return {
+      state,
+      value: expr => evaluate(expr, state),
+      invoke(action) {
+        for (const {target, expr} of program.actions.get(action)) state.set(target, evaluate(expr, state));
+      }
+    };
+  }
+  return {compile, start};
+})();
+if (typeof module !== 'undefined') module.exports = PanelScript;
+</script>
+<script id="game">
+function renderNumberGame(root) {
+  function add(tag, text, parent = root) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+
+  root.className = 'number-game';
+  const modePicker = add('div');
+  modePicker.className = 'number-modes';
+  const onePlayer = add('button', 'One player', modePicker);
+  const twoPlayers = add('button', 'Two players', modePicker);
+  onePlayer.type = twoPlayers.type = 'button';
+  const scoreboard = add('div');
+  scoreboard.className = 'number-scoreboard';
+  const guesser = add('div', undefined, scoreboard);
+  add('span', 'The Guesser', guesser);
+  const guesserTotal = add('strong', '0', guesser);
+  const thinker = add('div', undefined, scoreboard);
+  const thinkerName = add('span', 'The Thinker', thinker);
+  const thinkerTotal = add('strong', '0', thinker);
+  add('p', 'A match earns the Guesser a point. A miss earns the Thinker a point. First to 10 wins.');
+  const roundLabel = add('h2');
+  const result = add('p');
+  result.setAttribute('role', 'status');
+  const form = add('form');
+  const label = add('label', undefined, form);
+  const caption = add('span', '', label);
+  const input = add('input', undefined, label);
+  input.type = 'password';
+  input.inputMode = 'numeric';
+  input.autocomplete = 'off';
+  input.required = true;
+  const error = add('p', '', form);
+  error.setAttribute('role', 'alert');
+  const submit = add('button', '', form);
+  submit.type = 'submit';
+  const next = add('button', 'Next round');
+  next.type = 'button';
+  const reset = add('button', 'Play again');
+  reset.type = 'button';
+
+  const changeMode = add('button', 'Choose mode');
+  changeMode.type = 'button';
+
+  let round = 1, guesserPoints = 0, thinkerPoints = 0, secret, phase = 'menu';
+  let solo = false;
+
+  function startRound() {
+    if (solo) {
+      secret = Math.floor(Math.random() * 10) + 1;
+      phase = 'guess';
+      result.textContent = 'The computer has chosen a secret number.';
+    } else {
+      secret = undefined;
+      phase = 'think';
+      result.textContent = round === 1 ? '' : 'Pass the device back to the Thinker.';
+    }
+    update();
+    input.focus();
+  }
+
+  function startMatch() {
+    round = 1;
+    guesserPoints = thinkerPoints = 0;
+    input.value = '';
+    error.textContent = '';
+    input.removeAttribute('aria-invalid');
+    startRound();
+  }
+
+  onePlayer.onclick = () => { solo = true; startMatch(); };
+  twoPlayers.onclick = () => { solo = false; startMatch(); };
+  changeMode.onclick = () => {
+    if (phase !== 'won') return;
+    phase = 'menu';
+    result.textContent = '';
+    update();
+    onePlayer.focus();
+  };
+
+  function update() {
+    guesserTotal.textContent = guesserPoints;
+    thinkerTotal.textContent = thinkerPoints;
+    thinkerName.textContent = solo ? 'The Thinker (Computer)' : 'The Thinker';
+    modePicker.hidden = phase !== 'menu';
+    scoreboard.hidden = phase === 'menu';
+    changeMode.hidden = phase !== 'won';
+    form.hidden = phase !== 'think' && phase !== 'guess';
+    next.hidden = phase !== 'result';
+    reset.hidden = phase !== 'won';
+    if (phase === 'menu') {
+      roundLabel.textContent = 'Choose a game mode';
+    } else if (phase === 'think') {
+      roundLabel.textContent = 'Round ' + round + ' · The Thinker';
+      caption.textContent = 'Choose a secret number from 1 to 10';
+      input.type = 'password';
+      submit.textContent = 'Lock in number';
+    } else if (phase === 'guess') {
+      roundLabel.textContent = 'Round ' + round + ' · The Guesser';
+      caption.textContent = 'Enter your guess from 1 to 10';
+      input.type = 'text';
+      submit.textContent = 'Submit guess';
+    } else {
+      roundLabel.textContent = phase === 'won' ? 'Game over' : 'Round ' + round + ' complete';
+    }
+  }
+
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (phase !== 'think' && phase !== 'guess') return;
+    const value = input.value.trim();
+    if (!/^(?:[1-9]|10)$/.test(value)) {
+      error.textContent = 'Enter a whole number from 1 to 10.';
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+      return;
+    }
+    const number = Number(value);
+    input.value = '';
+    error.textContent = '';
+    input.removeAttribute('aria-invalid');
+    if (phase === 'think') {
+      secret = number;
+      phase = 'guess';
+      result.textContent = 'Number locked. Pass the device to the Guesser.';
+      update();
+      input.focus();
+      return;
+    }
+    const matched = number === secret;
+    if (matched) guesserPoints++;
+    else thinkerPoints++;
+    const scorer = matched ? 'The Guesser' : solo ? 'The computer' : 'The Thinker';
+    const won = guesserPoints === 10 || thinkerPoints === 10;
+    result.textContent = 'The secret was ' + secret + ' and the guess was ' + number + '. '
+      + (won ? scorer + ' wins!' : scorer + ' gets a point.');
+    secret = undefined;
+    phase = won ? 'won' : 'result';
+    update();
+    (won ? reset : next).focus();
+  };
+
+  next.onclick = () => {
+    if (phase !== 'result') return;
+    round++;
+    startRound();
+  };
+
+  reset.onclick = () => {
+    if (phase !== 'won') return;
+    startMatch();
+  };
+
+  update();
+}
+</script>
+<script id="studio">
+const el = id => document.getElementById(id);
+const source = el('source'), canvas = el('canvas'), inspector = el('inspector');
+const example = `app "Guess A Number Between One And Ten"
+
+# Two players share this screen. The numbergame component runs the match.
+numbergame match
+`;
+let program, runtime, mode = 'design', selected, dragged;
+const storageKey = 'panelscript-guess-a-number-v1';
+
+function report(message, error = false) {
+  el('status').textContent = message;
+  el('status').classList.toggle('error', error);
+}
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderApp(parent, compiled, engine, decorate) {
+  parent.replaceChildren(element('h1', compiled.title));
+  const updates = [];
+  const refresh = () => updates.forEach(update => update());
+  for (const widget of compiled.widgets) {
+    const box = element('div');
+    box.className = 'widget';
+    const {kind, expr, label, target, handler} = widget;
+    let control;
+    if (kind === 'numbergame') {
+      control = element('section');
+      if (decorate) control.textContent = 'Number game · select Run app to play';
+      else renderNumberGame(control);
+    } else if (kind === 'input') {
+      control = element('label', label);
+      const field = element('input');
+      field.type = 'text';
+      field.addEventListener('input', () => {
+        engine.state.set(target, field.value);
+        refresh();
+      });
+      updates.push(() => {
+        const value = String(engine.state.get(target));
+        if (field.value !== value) field.value = value;
+      });
+      control.append(field);
+    } else if (kind === 'divider') control = element('hr');
+    else {
+      control = element({heading:'h2', text:'p', button:'button'}[kind]);
+      updates.push(() => { control.textContent = engine.value(expr); });
+      if (kind === 'button') control.onclick = () => { engine.invoke(handler); refresh(); };
+    }
+    box.append(control);
+    if (decorate) {
+      if ('tabIndex' in control) control.tabIndex = -1;
+      if (kind === 'input') control.lastChild.tabIndex = -1;
+      decorate(box, widget);
+    }
+    parent.append(box);
+  }
+  refresh();
+}
+
+function decorate(box, widget) {
+  box.classList.toggle('selected', selected === widget.id);
+  box.tabIndex = 0;
+  box.draggable = true;
+  box.setAttribute('role', 'button');
+  box.setAttribute('aria-label', 'Select ' + widget.id);
+  const select = () => {
+    selected = widget.id;
+    for (const sibling of canvas.querySelectorAll('.selected')) sibling.classList.remove('selected');
+    box.classList.add('selected');
+    showInspector();
+  };
+  box.onclick = select;
+  box.onkeydown = event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); }
+  };
+  box.ondragstart = event => {
+    dragged = widget.id;
+    event.dataTransfer.setData('text/plain', widget.id);
+    event.dataTransfer.effectAllowed = 'move';
+  };
+  box.ondragend = () => { dragged = undefined; };
+  box.ondragover = event => {
+    if (!dragged || dragged === widget.id) return;
+    event.preventDefault();
+    box.classList.add('drag-target');
+  };
+  box.ondragleave = () => box.classList.remove('drag-target');
+  box.ondrop = event => {
+    event.preventDefault();
+    box.classList.remove('drag-target');
+    const from = program.widgets.findIndex(item => item.id === dragged);
+    if (from >= 0) move(from, program.widgets.indexOf(widget));
+    dragged = undefined;
+  };
+}
+
+function sync() {
+  if (mode === 'run') mode = 'design';
+  try { localStorage.setItem(storageKey, source.value); } catch {}
+  update();
+}
+
+function update() {
+  el('design').setAttribute('aria-pressed', mode === 'design');
+  el('run').setAttribute('aria-pressed', mode === 'run');
+  try {
+    program = PanelScript.compile(source.value);
+    runtime = PanelScript.start(program);
+    canvas.classList.toggle('design', mode === 'design');
+    renderApp(canvas, program, runtime, mode === 'design' ? decorate : undefined);
+    report(mode === 'design' ? 'Select a component to edit it. Drag components to reorder them.' : 'App running. Select Design to edit the canvas.');
+  } catch (error) {
+    program = undefined;
+    canvas.replaceChildren(element('p', 'Fix the source error to update the canvas.'));
+    report(error.message, true);
+  }
+  for (const button of el('palette').querySelectorAll('button')) button.disabled = !program || mode === 'run';
+  el('export').disabled = !program;
+  showInspector();
+}
+
+function commit(text, selection = selected) {
+  try { PanelScript.compile(text); }
+  catch (error) { report(error.message, true); return; }
+  source.value = text;
+  selected = selection;
+  sync();
+}
+
+function move(from, to) {
+  if (from === to || to < 0 || to >= program.widgets.length) return;
+  const lines = source.value.split('\n');
+  const reordered = program.widgets.map(widget => lines[widget.line]);
+  const [moved] = reordered.splice(from, 1);
+  reordered.splice(to, 0, moved);
+  program.widgets.forEach((widget, index) => { lines[widget.line] = reordered[index]; });
+  commit(lines.join('\n'), program.widgets[from].id);
+}
+
+function showInspector() {
+  inspector.replaceChildren();
+  if (mode !== 'design' || !program) return;
+  const widget = program.widgets.find(item => item.id === selected);
+  if (!widget) {
+    inspector.append(element('small', 'Select a component on the canvas or add one from the toolbar.'));
+    return;
+  }
+  const form = element('form');
+  form.style.display = 'grid';
+  form.style.gap = '10px';
+  function field(label, value) {
+    const row = element('label', label), input = element('input');
+    input.value = value;
+    row.append(input);
+    form.append(row);
+    return input;
+  }
+  const id = field('Component ID', widget.id);
+  const label = widget.kind === 'input' ? field('Label', widget.label) : null;
+  const expression = widget.expr ? field('Text expression', widget.raw.replace(widget.handler ? /\s*->\s*\w+$/ : /$^/, '')) : null;
+  const target = widget.target ? field('State variable', widget.target) : null;
+  const handler = widget.handler ? field('Click action', widget.handler) : null;
+  const apply = element('button', 'Apply changes');
+  apply.type = 'submit';
+  form.append(apply);
+  form.onsubmit = event => {
+    event.preventDefault();
+    const newId = id.value.trim();
+    if (!/^[A-Za-z_]\w*$/.test(newId)) { report('Enter a valid component ID.', true); return; }
+    if ([expression, target, handler].some(input => input && /[\r\n]/.test(input.value))) {
+      report('Component properties must fit on one line.', true); return;
+    }
+    const parts = [widget.kind, newId];
+    if (label) parts.push(JSON.stringify(label.value), '=>', target.value.trim());
+    if (expression) parts.push(expression.value.trim());
+    if (handler) parts.push('->', handler.value.trim());
+    const lines = source.value.split('\n');
+    lines[widget.line] = parts.join(' ');
+    commit(lines.join('\n'), newId);
+  };
+  const actions = element('div');
+  actions.className = 'tools';
+  const index = program.widgets.indexOf(widget);
+  for (const [caption, direction] of [['Move up', -1], ['Move down', 1]]) {
+    const button = element('button', caption);
+    button.disabled = !program.widgets[index + direction];
+    button.onclick = () => move(index, index + direction);
+    actions.append(button);
+  }
+  const remove = element('button', 'Remove');
+  remove.onclick = () => {
+    const lines = source.value.split('\n');
+    lines.splice(widget.line, 1);
+    selected = undefined;
+    commit(lines.join('\n'));
+  };
+  actions.append(remove);
+  if (expression) inspector.append(element('small', 'Use double quotes for literal text. State names can be used directly.'));
+  inspector.append(form, actions);
+}
+
+function nextName(prefix, exists) {
+  let number = 1;
+  while (exists(prefix + number)) number++;
+  return prefix + number;
+}
+
+for (const button of el('palette').querySelectorAll('button')) {
+  button.onclick = () => {
+    const kind = button.dataset.add;
+    const id = nextName(kind, candidate => program.widgets.some(widget => widget.id === candidate));
+    let addition = kind + ' ' + id;
+    if (kind === 'input') {
+      const target = nextName('field', candidate => program.state.has(candidate));
+      addition = 'state ' + target + ' = ""\n' + addition + ' "New input" => ' + target;
+    } else if (kind === 'button') {
+      const target = nextName('clicks', candidate => program.state.has(candidate));
+      const action = nextName('increment', candidate => program.actions.has(candidate));
+      const result = nextName('clickTotal', candidate => program.widgets.some(widget => widget.id === candidate));
+      addition = 'state ' + target + ' = 0\n' + addition + ' "Click me" -> ' + action
+        + '\ntext ' + result + ' "Clicks: " + ' + target
+        + '\n\naction ' + action + '\n  set ' + target + ' = ' + target + ' + 1\nend';
+    } else if (kind !== 'divider') addition += ' "New ' + kind + '"';
+    commit(source.value.trimEnd() + '\n\n' + addition + '\n', id);
+  };
+}
+
+function download(filename, content, type) {
+  const url = URL.createObjectURL(new Blob([content], {type}));
+  const anchor = element('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function slug(title) { return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app'; }
+
+el('save').onclick = () => download(slug(program?.title ?? 'project') + '.panel', source.value, 'text/plain');
+el('open').onclick = () => el('file').click();
+el('file').onchange = async () => {
+  const file = el('file').files[0];
+  el('file').value = '';
+  if (!file) return;
+  try { source.value = await file.text(); selected = undefined; sync(); }
+  catch (error) { report(error.message, true); }
+};
+el('export').onclick = () => {
+  const css = document.querySelector('style').textContent;
+  const engine = el('language').textContent;
+  const serialized = JSON.stringify(source.value).replace(/</g, '\\u003c');
+  const html = '<!doctype html><html lang="en"><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width, initial-scale=1"><title>PanelScript app</title>'
+    + '<style>' + css + '</style><main id="workspace"><article id="canvas"></article></main><script>'
+    + engine + '\n' + renderNumberGame.toString() + '\n' + element.toString() + '\n' + renderApp.toString()
+    + '\nconst program = PanelScript.compile(' + serialized + '); document.title = program.title;'
+    + '\nrenderApp(document.getElementById("canvas"), program, PanelScript.start(program));<'+ '/script></html>';
+  download(slug(program.title) + '.html', html, 'text/html');
+};
+
+el('formatExample').onclick = () => {
+  if (source.value === example || confirm('Replace the current source with the Guess A Number example?')) {
+    source.value = example;
+    selected = undefined;
+    sync();
+  }
+};
+el('run').onclick = () => { mode = 'run'; update(); };
+el('design').onclick = () => { mode = 'design'; update(); };
+source.addEventListener('input', sync);
+try { source.value = localStorage.getItem(storageKey) ?? example; } catch { source.value = example; }
+update();
+</script>
+</body>
+</html>

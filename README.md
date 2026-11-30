@@ -23,3 +23,9 @@ Convert one or more BIN/CUE CD-ROM data images to ISO on an Apple silicon Mac. U
 A PanelScript app for grouping trading cards by team and checking off the cards you own. The included 1987 Topps Baseball and 1986 Fleer Basketball Stickers sets work offline.
 
 [Project guide and download](./Team-Card-Checklist/README.md)
+
+## Guess A Number Between One And Ten
+
+A PanelScript game for one player against the computer or two people sharing a device. Guess the Thinker’s secret number from 1 to 10. A match scores for the Guesser, a miss scores for the Thinker, and the first to 10 points wins.
+
+[Game guide and download](./Guess-A-Number/README.md)

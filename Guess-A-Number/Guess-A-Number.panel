@@ -1,0 +1,4 @@
+app "Guess A Number Between One And Ten"
+
+# Two players share this screen. The numbergame component runs the match.
+numbergame match
