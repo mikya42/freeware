@@ -17,3 +17,9 @@ PanelScript is an event-driven programming language for interactive browser apps
 Convert one or more BIN/CUE CD-ROM data images to ISO on an Apple silicon Mac. Unzip the download, open **BIN-CUE to ISO.app**, and select the `.cue` files. Keep the matching `.bin` files beside them. Choose an output folder and click **Convert**. ISO files contain the supported data tracks. CD audio tracks are omitted.
 
 [Download BIN-CUE to ISO for Mac](./BIN-CUE-to-ISO-for-Mac.zip?raw=true)
+
+## Team Card Checklist
+
+A PanelScript app for grouping trading cards by team and checking off the cards you own. The included 1987 Topps Baseball and 1986 Fleer Basketball Stickers sets work offline.
+
+[Project guide and download](./Team-Card-Checklist/README.md)

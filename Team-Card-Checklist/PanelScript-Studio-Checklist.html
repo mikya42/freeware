@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PanelScript Studio</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#e9eff7;background:#0e141e;--surface:#161f2c;--line:#2b3849;--muted:#a8b8cb;--accent:#79edc1}
+*{box-sizing:border-box}
+body{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 24px;border-bottom:1px solid var(--line)}
+.brand{font-size:1.2rem;font-weight:800;letter-spacing:-.04em}
+.brand span{color:var(--accent)}
+nav,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;color:inherit;background:#222f41;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button:hover{background:#32445b}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:#10271f;font-weight:750}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid #65b8ff;outline-offset:2px}
+.areas{display:grid;grid-template-columns:minmax(270px,1fr) minmax(320px,1.25fr) minmax(210px,.65fr);gap:12px;padding:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h2{font-size:.88rem;margin:0}
+#source{width:100%;height:64vh;min-height:360px;display:block;resize:vertical;border:0;background:transparent;color:#d5fce8;padding:16px;font:14px/1.65 ui-monospace,monospace;tab-size:2}
+#workspace{min-height:64vh;background:#101823;padding:28px 18px;border-radius:0 0 12px 12px}
+#canvas{max-width:520px;margin:auto;border-radius:16px;background:#f8fafc;color:#152538;padding:24px;box-shadow:0 12px 36px #0005;overflow-wrap:anywhere}
+#canvas h1{margin:0 0 20px;font-size:1.65rem;letter-spacing:-.05em}
+#canvas h2,#canvas p{margin:0}
+#canvas button{background:#173f38;color:#fff;border:0;font-weight:650}
+#canvas input{width:100%;padding:9px;margin-top:6px;background:white;color:#152538;border:1px solid #a4b2c1;border-radius:7px}
+.widget{margin-top:8px;padding:8px;border:2px solid transparent;border-radius:8px}
+.design .widget{cursor:grab}
+.design .widget>*{pointer-events:none}
+.design .widget:hover,.design .selected{border-color:#187951}
+.design .drag-target{border-color:#227bcc;background:#deefff}
+#inspector{padding:15px;display:grid;gap:12px}
+#inspector label{display:grid;gap:5px;font-size:.85rem}
+#inspector input{width:100%;color:inherit;background:#101823;border:1px solid var(--line);border-radius:6px;padding:8px}
+small,#status{color:var(--muted)}
+#status{min-height:2.8em;padding:0 18px;margin:0;overflow-wrap:anywhere}
+#status.error{color:#ffaaa9}
+@media(max-width:950px){.areas{grid-template-columns:1fr 1fr}.inspect{grid-column:1/-1}}
+@media(max-width:650px){.areas{grid-template-columns:1fr}#source{height:360px}#workspace{min-height:340px}}
+
+.card-tracker{display:grid;gap:16px}
+.card-tracker a{color:#125a46;font-weight:700}
+.card-tracker form,.card-tracker label{display:grid;gap:7px}
+.card-tracker form{gap:12px}
+.card-tracker textarea,.card-tracker select{width:100%;padding:8px;border:1px solid #a4b2c1;border-radius:7px;color:#152538;background:white}
+.card-tracker small{color:#435769}
+.card-tracker details{margin-top:10px;border:1px solid #c6d3df;border-radius:8px;padding:9px}
+.card-tracker summary{cursor:pointer;font-weight:700}
+.card-tracker .card-row{display:flex;align-items:center;padding:7px;gap:9px;cursor:pointer}
+#canvas .card-row input{width:auto;margin:0;accent-color:#187951}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Panel<span>Script</span> Studio</div>
+  <nav aria-label="Project">
+    <button id="open">Open .panel</button><input type="file" id="file" accept=".panel,text/plain" hidden>
+    <button id="save">Save .panel</button>
+    <button id="export">Export app</button>
+  </nav>
+</header>
+<main class="areas">
+  <section class="panel">
+    <div class="bar"><h2><label for="source">Source</label></h2><button id="formatExample">Insert example</button></div>
+    <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  </section>
+  <section class="panel">
+    <div class="bar"><h2>Canvas</h2><div class="tools"><button id="design">Design</button><button id="run" class="primary">Run app</button></div></div>
+    <div class="bar tools" id="palette" aria-label="Add a component">
+      <button data-add="heading">Heading</button><button data-add="text">Text</button><button data-add="input">Input</button><button data-add="button">Button</button><button data-add="divider">Divider</button>
+    </div>
+    <div id="workspace"><article id="canvas"></article></div>
+  </section>
+  <section class="panel inspect">
+    <div class="bar"><h2>Properties</h2></div>
+    <div id="inspector"></div>
+  </section>
+</main>
+<p id="status" role="status" aria-live="polite"></p>
+<script id="language">
+/* PanelScript interpreter. This file also works as a Node module. */
+const PanelScript = (() => {
+  const name = '[A-Za-z_][A-Za-z_0-9]*';
+  const widgets = ['heading', 'text', 'input', 'button', 'divider', 'checklist'];
+  const rank = {'==': 1, '!=': 1, '<': 2, '>': 2, '<=': 2, '>=': 2, '+': 3, '-': 3, '*': 4, '/': 4, '%': 4};
+
+  function expression(source) {
+    const tokens = [];
+    const lexer = /\s+|"(?:[^"\\]|\\.)*"|\d+(?:\.\d+)?|[A-Za-z_]\w*|==|!=|<=|>=|[+*/%()<>-]/y;
+    while (lexer.lastIndex < source.length) {
+      const offset = lexer.lastIndex;
+      const token = lexer.exec(source);
+      if (!token) throw Error('Unexpected character at expression column ' + (offset + 1));
+      if (token[0].trim()) tokens.push(token[0]);
+    }
+    let i = 0;
+    function read(min = 1) {
+      const token = tokens[i++];
+      let node;
+      if (token === '(') {
+        node = read();
+        if (tokens[i++] !== ')') throw Error('Expected )');
+      } else if (token === '-') node = {neg: read(5)};
+      else if (token?.startsWith('"')) node = {value: JSON.parse(token)};
+      else if (/^\d/.test(token ?? '')) node = {value: Number(token)};
+      else if (token === 'true' || token === 'false') node = {value: token === 'true'};
+      else if (/^[A-Za-z_]/.test(token ?? '')) node = {ref: token};
+      else throw Error('Expected a value');
+      while (Object.hasOwn(rank, tokens[i]) && rank[tokens[i]] >= min) {
+        const op = tokens[i++];
+        node = {left: node, op, right: read(rank[op] + 1)};
+      }
+      return node;
+    }
+    const result = read();
+    if (i !== tokens.length) throw Error('Unexpected token ' + tokens[i]);
+    return result;
+  }
+
+  function compile(source) {
+    const program = {title: 'Untitled app', state: new Map(), actions: new Map(), widgets: []};
+    const ids = new Set();
+    let action, hasTitle = false;
+    const fail = (line, message) => { throw Error('Line ' + (line + 1) + ' · ' + message); };
+    source.split(/\r?\n/).forEach((raw, line) => {
+      const value = raw.trim();
+      if (!value || value.startsWith('#')) return;
+      try {
+        let m;
+        if (action) {
+          if (value === 'end') { action = undefined; return; }
+          m = value.match(new RegExp('^set (' + name + ')\\s*=\\s*(.+)$'));
+          if (!m) throw Error('Expected set or end');
+          action.push({target: m[1], expr: expression(m[2]), line});
+        } else if ((m = value.match(/^app\s+("(?:[^"\\]|\\.)*")$/))) {
+          if (hasTitle) throw Error('App title already declared');
+          program.title = JSON.parse(m[1]);
+          hasTitle = true;
+        } else if ((m = value.match(new RegExp('^state (' + name + ')\\s*=\\s*(.+)$')))) {
+          if (program.state.has(m[1])) throw Error('Duplicate state ' + m[1]);
+          if (['true','false'].includes(m[1])) throw Error('Reserved state name ' + m[1]);
+          program.state.set(m[1], {expr: expression(m[2]), line});
+        } else if ((m = value.match(new RegExp('^action (' + name + ')$')))) {
+          if (program.actions.has(m[1])) throw Error('Duplicate action ' + m[1]);
+          action = [];
+          program.actions.set(m[1], action);
+        } else if ((m = value.match(new RegExp('^(' + widgets.join('|') + ') (' + name + ')(?:\\s+(.*))?$')))) {
+          const [, kind, id, tail = ''] = m;
+          if (ids.has(id)) throw Error('Duplicate component ID ' + id);
+          ids.add(id);
+          const widget = {kind, id, line, raw: tail};
+          if (kind === 'checklist') {
+            const parts = tail.split(/\s+/);
+            if (parts.length !== 2 || parts.some(part => !/^[A-Za-z_]\w*$/.test(part))) {
+              throw Error('Expected year and manufacturer state names');
+            }
+            [widget.year, widget.manufacturer] = parts;
+          } else if (kind === 'input') {
+            const binding = tail.match(new RegExp('^("(?:[^"\\\\]|\\\\.)*")\\s*=>\\s*(' + name + ')$'));
+            if (!binding) throw Error('Expected "Input label" => stateName');
+            widget.label = JSON.parse(binding[1]);
+            widget.target = binding[2];
+          } else if (kind === 'button') {
+            const handler = tail.match(new RegExp('^(.+)\\s*->\\s*(' + name + ')$'));
+            if (!handler) throw Error('Expected label expression -> actionName');
+            widget.expr = expression(handler[1]);
+            widget.handler = handler[2];
+          } else if (kind !== 'divider') widget.expr = expression(tail);
+          else if (tail) throw Error('Divider only accepts an ID');
+          program.widgets.push(widget);
+        } else throw Error('Unknown declaration');
+      } catch (error) { fail(line, error.message); }
+    });
+    if (action) throw Error('Expected end to close the last action');
+    function validate(node, scope, line) {
+      if (!node) return;
+      if (node.ref && !scope.has(node.ref)) fail(line, 'Unknown state ' + node.ref);
+      for (const child of [node.neg, node.left, node.right]) validate(child, scope, line);
+    }
+    const prior = new Set();
+    for (const [id, {expr, line}] of program.state) {
+      validate(expr, prior, line);
+      prior.add(id);
+    }
+    for (const statements of program.actions.values()) {
+      for (const {target, expr, line} of statements) {
+        if (!prior.has(target)) fail(line, 'Unknown state ' + target);
+        validate(expr, prior, line);
+      }
+    }
+    for (const {expr, target, handler, year, manufacturer, line} of program.widgets) {
+      validate(expr, prior, line);
+      if (year) {
+        validate({ref: year}, prior, line);
+        validate({ref: manufacturer}, prior, line);
+      }
+      if (target && !prior.has(target)) fail(line, 'Unknown state ' + target);
+      if (handler && !program.actions.has(handler)) fail(line, 'Unknown action ' + handler);
+    }
+    return program;
+  }
+
+  function evaluate(node, state) {
+    if (Object.hasOwn(node, 'value')) return node.value;
+    if (node.ref) return state.get(node.ref);
+    if (node.neg) return -Number(evaluate(node.neg, state));
+    const a = evaluate(node.left, state), b = evaluate(node.right, state);
+    switch (node.op) {
+      case '+': return typeof a === 'string' || typeof b === 'string' ? String(a) + String(b) : Number(a) + Number(b);
+      case '-': return Number(a) - Number(b);
+      case '*': return Number(a) * Number(b);
+      case '/': return Number(a) / Number(b);
+      case '%': return Number(a) % Number(b);
+      case '==': return a === b;
+      case '!=': return a !== b;
+      case '<': return a < b;
+      case '>': return a > b;
+      case '<=': return a <= b;
+      case '>=': return a >= b;
+    }
+  }
+
+  function start(program) {
+    const state = new Map();
+    for (const [id, {expr}] of program.state) state.set(id, evaluate(expr, state));
+    return {
+      state,
+      value: expr => evaluate(expr, state),
+      invoke(action) {
+        for (const {target, expr} of program.actions.get(action)) state.set(target, evaluate(expr, state));
+      }
+    };
+  }
+  return {compile, start};
+})();
+if (typeof module !== 'undefined') module.exports = PanelScript;
+</script>
+<script id="checklist">
+function renderChecklist(root, widget, engine) {
+  const make = (tag, content, parent = root) => {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    parent.append(node);
+    return node;
+  };
+  root.className = 'card-tracker';
+  const form = make('form');
+  const sportLabel = make('label', 'Sport', form);
+  const selectedSport = make('select', undefined, sportLabel);
+  for (const sport of ['Baseball','Basketball','Football','Hockey','Soccer','Golf','Tennis','Racing','Wrestling','Multi-Sport']) {
+    make('option', sport, selectedSport).value = sport;
+  }
+  const add = make('button', 'Import Checklist', form);
+  add.type = 'submit';
+  make('small', 'Offline sets: 1987 Topps Baseball and 1986 Fleer Basketball Stickers.');
+  const existingLabel = make('label', 'Checklists');
+  const existing = make('select', undefined, existingLabel);
+  const status = make('p');
+  status.setAttribute('role', 'status');
+  const output = make('section');
+  const storageKey = 'panelscript-team-card-checklists-v1';
+  let data = {}, storage = true, active, request = 0;
+  try { data = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch { storage = false; }
+  const year = () => String(engine.state.get(widget.year)).trim();
+  const manufacturer = () => String(engine.state.get(widget.manufacturer)).trim();
+  function save() {
+    if (storage) {
+      try { localStorage.setItem(storageKey, JSON.stringify(data)); return; } catch { storage = false; }
+    }
+    status.textContent = 'Browser storage is unavailable. Changes last until you close or reload this app.';
+  }
+  function topps1987() {
+    const rows = [[1,"Roger Clemens RB","Boston Red Sox"],[2,"Jim Deshaies RB","Houston Astros"],[3,"Dwight Evans RB","Boston Red Sox"],[4,"Davey Lopes RB","Houston Astros"],[5,"Dave Righetti RB","New York Yankees"],[6,"Ruben Sierra RB","Texas Rangers"],[7,"Todd Worrell RB","St. Louis Cardinals"],[8,"Terry Pendleton","St. Louis Cardinals"],[9,"Jay Tibbs","Montreal Expos"],[10,"Cecil Cooper","Milwaukee Brewers"],[11,"Phil Niekro / Chris Bando / Pat Corrales LL","Cleveland Indians"],[12,"Jeff Sellers","Boston Red Sox"],[13,"Nick Esasky","Cincinnati Reds"],[14,"Dave Stewart","Oakland Athletics"],[15,"Claudell Washington","New York Yankees"],[16,"Pat Clements","Pittsburgh Pirates"],[17,"Pete O'Brien","Texas Rangers"],[18,"Dick Howser MGR","Kansas City Royals"],[19,"Matt Young","Seattle Mariners"],[20,"Gary Carter","New York Mets"],[21,"Mark Davis","San Francisco Giants"],[22,"Doug DeCinces","California Angels"],[23,"Lee Smith","Chicago Cubs"],[24,"Tony Walker","Houston Astros"],[25,"Bert Blyleven","Minnesota Twins"],[26,"Greg Brock","Los Angeles Dodgers"],[27,"Joe Cowley","Chicago White Sox"],[28,"Rick Dempsey","Baltimore Orioles"],[29,"Jimmy Key","Toronto Blue Jays"],[30,"Tim Raines","Montreal Expos"],[31,"Glenn Hubbard / Rafael Ramirez LL","Atlanta Braves"],[32,"Tim Leary","Milwaukee Brewers"],[33,"Andy Van Slyke","St. Louis Cardinals"],[34,"Jose Rijo","Oakland Athletics"],[35,"Sid Bream","Pittsburgh Pirates"],[36,"Eric King","Detroit Tigers"],[37,"Marvell Wynne","San Diego Padres"],[38,"Dennis Leonard","Kansas City Royals"],[39,"Marty Barrett","Boston Red Sox"],[40,"Dave Righetti","New York Yankees"],[41,"Bo Diaz","Cincinnati Reds"],[42,"Gary Redus","Philadelphia Phillies"],[43,"Gene Michael MGR","Chicago Cubs"],[44,"Greg Harris","Texas Rangers"],[45,"Jim Presley","Seattle Mariners"],[46,"Dan Gladden","San Francisco Giants"],[47,"Dennis Powell","Los Angeles Dodgers"],[48,"Wally Backman","New York Mets"],[49,"Terry Harper","Atlanta Braves"],[50,"Dave Smith","Houston Astros"],[51,"Mel Hall","Cleveland Indians"],[52,"Keith Atherton","Minnesota Twins"],[53,"Ruppert Jones","California Angels"],[54,"Bill Dawley","Chicago White Sox"],[55,"Tim Wallach","Montreal Expos"],[56,"George Bamberger / Charlie Moore / Jamie Cocanower LL","Milwaukee Brewers"],[57,"Scott Nielsen","New York Yankees"],[58,"Thad Bosley","Chicago Cubs"],[59,"Ken Dayley","St. Louis Cardinals"],[60,"Tony Pena","Pittsburgh Pirates"],[61,"Bobby Thigpen","Chicago White Sox"],[62,"Bobby Meacham","New York Yankees"],[63,"Fred Toliver","Philadelphia Phillies"],[64,"Harry Spilman","San Francisco Giants"],[65,"Tom Browning","Cincinnati Reds"],[66,"Marc Sullivan","Boston Red Sox"],[67,"Bill Swift","Seattle Mariners"],[68,"Tony LaRussa MGR","Oakland Athletics"],[69,"Lonnie Smith","Kansas City Royals"],[70,"Charlie Hough","Texas Rangers"],[71,"Mike Aldrete","San Francisco Giants"],[72,"Walt Terrell","Detroit Tigers"],[73,"Dave Anderson","Los Angeles Dodgers"],[74,"Dan Pasqua","New York Yankees"],[75,"Ron Darling","New York Mets"],[76,"Rafael Ramirez","Atlanta Braves"],[77,"Bryan Oelkers","Cleveland Indians"],[78,"Tom Foley","Montreal Expos"],[79,"Juan Nieves","Milwaukee Brewers"],[80,"Wally Joyner RC RCup","California Angels"],[81,"Andy Hawkins / Terry Kennedy LL","San Diego Padres"],[82,"Rob Murphy","Cincinnati Reds"],[83,"Mike Davis","Oakland Athletics"],[84,"Steve Lake","St. Louis Cardinals"],[85,"Kevin Bass","Houston Astros"],[86,"Nate Snell","Baltimore Orioles"],[87,"Mark Salas","Minnesota Twins"],[88,"Ed Wojna","San Diego Padres"],[89,"Ozzie Guillen","Chicago White Sox"],[90,"Dave Stieb","Toronto Blue Jays"],[91,"Harold Reynolds","Seattle Mariners"],[92,"Urbano Lugo","California Angels"],[93,"Jim Leyland RC MGR","Pittsburgh Pirates"],[94,"Calvin Schiraldi","Boston Red Sox"],[95,"Oddibe McDowell","Texas Rangers"],[96,"Frank Williams","San Francisco Giants"],[97,"Glenn Wilson","Philadelphia Phillies"],[98,"Bill Scherrer","Detroit Tigers"],[99,"Darryl Motley","Kansas City Royals"],[100,"Steve Garvey","San Diego Padres"],[101,"Carl Willis","Cincinnati Reds"],[102,"Paul Zuvella","New York Yankees"],[103,"Rick Aguilera","New York Mets"],[104,"Billy Sample","Atlanta Braves"],[105,"Floyd Youmans","Montreal Expos"],[106,"George Bell / Jesse Barfield LL","Toronto Blue Jays"],[107,"John Butcher","Cleveland Indians"],[108,"Jim Gantner","Milwaukee Brewers"],[109,"R.J. Reynolds","Pittsburgh Pirates"],[110,"John Tudor","St. Louis Cardinals"],[111,"Alfredo Griffin","Oakland Athletics"],[112,"Alan Ashby","Houston Astros"],[113,"Neil Allen","Chicago White Sox"],[114,"Billy Beane","Minnesota Twins"],[115,"Donnie Moore","California Angels"],[116,"Bill Russell","Los Angeles Dodgers"],[117,"Jim Beattie","Seattle Mariners"],[118,"Bobby Valentine MGR","Texas Rangers"],[119,"Ron Robinson","Cincinnati Reds"],[120,"Eddie Murray","Baltimore Orioles"],[121,"Kevin Romine","Boston Red Sox"],[122,"Jim Clancy","Toronto Blue Jays"],[123,"John Kruk","San Diego Padres"],[124,"Ray Fontenot","Minnesota Twins"],[125,"Bob Brenly","San Francisco Giants"],[126,"Mike Loynd","Texas Rangers"],[127,"Vance Law","Montreal Expos"],[128,"Checklist #1: 1-132",""],[129,"Rick Cerone","Milwaukee Brewers"],[130,"Dwight Gooden","New York Mets"],[131,"Sid Bream / Tony Pena LL","Pittsburgh Pirates"],[132,"Paul Assenmacher","Atlanta Braves"],[133,"Jose Oquendo","St. Louis Cardinals"],[134,"Rich Yett","Cleveland Indians"],[135,"Mike Easler","New York Yankees"],[136,"Ron Romanick","California Angels"],[137,"Jerry Willard","Oakland Athletics"],[138,"Roy Lee Jackson","Minnesota Twins"],[139,"Devon White","California Angels"],[140,"Bret Saberhagen","Kansas City Royals"],[141,"Herm Winningham","Montreal Expos"],[142,"Rick Sutcliffe","Chicago Cubs"],[143,"Steve Boros MGR","San Diego Padres"],[144,"Mike Scioscia","Los Angeles Dodgers"],[145,"Charlie Kerfeld","Houston Astros"],[146,"Tracy Jones","Cincinnati Reds"],[147,"Randy Niemann","New York Mets"],[148,"Dave Collins","Detroit Tigers"],[149,"Ray Searage","Chicago White Sox"],[150,"Wade Boggs","Boston Red Sox"],[151,"Mike LaCoss","San Francisco Giants"],[152,"Toby Harrah","Texas Rangers"],[153,"Duane Ward","Toronto Blue Jays"],[154,"Tom O'Malley","Baltimore Orioles"],[155,"Ed Whitson","San Diego Padres"],[156,"Bob Kearney / Phil Regan / Matt Young LL","Seattle Mariners"],[157,"Danny Darwin","Houston Astros"],[158,"Tim Teufel","New York Mets"],[159,"Ed Olwine","Atlanta Braves"],[160,"Julio Franco","Cleveland Indians"],[161,"Steve Ontiveros","Oakland Athletics"],[162,"Mike LaValliere","St. Louis Cardinals"],[163,"Kevin Gross","Philadelphia Phillies"],[164,"Sammy Khalifa","Pittsburgh Pirates"],[165,"Jeff Reardon","Montreal Expos"],[166,"Bob Boone","California Angels"],[167,"Jim Deshaies","Houston Astros"],[168,"Lou Piniella MGR","New York Yankees"],[169,"Ron Washington","Minnesota Twins"],[170,"Bo Jackson","Kansas City Royals"],[171,"Chuck Cary","Detroit Tigers"],[172,"Ron Oester","Cincinnati Reds"],[173,"Alex Trevino","Los Angeles Dodgers"],[174,"Henry Cotto","New York Yankees"],[175,"Bob Stanley","Boston Red Sox"],[176,"Steve Buechele","Texas Rangers"],[177,"Keith Moreland","Chicago Cubs"],[178,"Cecil Fielder","Toronto Blue Jays"],[179,"Bill Wegman","Milwaukee Brewers"],[180,"Chris Brown","San Francisco Giants"],[181,"Mike LaValliere / Ray Soff / Ozzie Smith LL","St. Louis Cardinals"],[182,"Lee Lacy","Baltimore Orioles"],[183,"Andy Hawkins","San Diego Padres"],[184,"Bobby Bonilla","Pittsburgh Pirates"],[185,"Roger McDowell","New York Mets"],[186,"Bruce Benedict","Atlanta Braves"],[187,"Mark Huismann","Seattle Mariners"],[188,"Tony Phillips","Oakland Athletics"],[189,"Joe Hesketh","Montreal Expos"],[190,"Jim Sundberg","Kansas City Royals"],[191,"Charles Hudson","Philadelphia Phillies"],[192,"Cory Snyder RCup","Cleveland Indians"],[193,"Roger Craig MGR","San Francisco Giants"],[194,"Kirk McCaskill","California Angels"],[195,"Mike Pagliarulo","New York Yankees"],[196,"Randy O'Neal","Detroit Tigers"],[197,"Mark Bailey","Houston Astros"],[198,"Lee Mazzilli","New York Mets"],[199,"Mariano Duncan","Los Angeles Dodgers"],[200,"Pete Rose","Cincinnati Reds"],[201,"John Cangelosi","Chicago White Sox"],[202,"Ricky Wright","Texas Rangers"],[203,"Mike Kingery","Kansas City Royals"],[204,"Sammy Stewart","Boston Red Sox"],[205,"Graig Nettles","San Diego Padres"],[206,"Frank Viola / Tim Laudner LL","Minnesota Twins"],[207,"George Frazier","Minnesota Twins"],[208,"John Shelby","Baltimore Orioles"],[209,"Rick Schu","Philadelphia Phillies"],[210,"Lloyd Moseby","Toronto Blue Jays"],[211,"John Morris","St. Louis Cardinals"],[212,"Mike Fitzgerald","Montreal Expos"],[213,"Randy Myers","New York Mets"],[214,"Omar Moreno","Atlanta Braves"],[215,"Mark Langston","Seattle Mariners"],[216,"B.J. Surhoff","Milwaukee Brewers"],[217,"Chris Codiroli","Oakland Athletics"],[218,"Sparky Anderson MGR","Detroit Tigers"],[219,"Cecilio Guante","Pittsburgh Pirates"],[220,"Joe Carter","Cleveland Indians"],[221,"Vern Ruhle","California Angels"],[222,"Denny Walling","Houston Astros"],[223,"Charlie Leibrandt","Kansas City Royals"],[224,"Wayne Tolleson","New York Yankees"],[225,"Mike Smithson","Minnesota Twins"],[226,"Max Venable","Cincinnati Reds"],[227,"Jamie Moyer","Chicago Cubs"],[228,"Curt Wilkerson","Texas Rangers"],[229,"Mike Birkbeck","Milwaukee Brewers"],[230,"Don Baylor","Boston Red Sox"],[231,"Bob Brenly / Jim Gott LL","San Francisco Giants"],[232,"Reggie Williams","Los Angeles Dodgers"],[233,"Russ Morman","Chicago White Sox"],[234,"Pat Sheridan","Detroit Tigers"],[235,"Alvin Davis","Seattle Mariners"],[236,"Tommy John","New York Yankees"],[237,"Jim Morrison","Pittsburgh Pirates"],[238,"Bill Krueger","Oakland Athletics"],[239,"Juan Espino","New York Yankees"],[240,"Steve Balboni","Kansas City Royals"],[241,"Danny Heep","New York Mets"],[242,"Rick Mahler","Atlanta Braves"],[243,"Whitey Herzog MGR","St. Louis Cardinals"],[244,"Dickie Noles","Cleveland Indians"],[245,"Willie Upshaw","Toronto Blue Jays"],[246,"Jim Dwyer","Baltimore Orioles"],[247,"Jeff Reed","Minnesota Twins"],[248,"Gene Walter","San Diego Padres"],[249,"Jim Pankovits","Houston Astros"],[250,"Teddy Higuera","Milwaukee Brewers"],[251,"Rob Wilfong","California Angels"],[252,"Denny Martinez","Montreal Expos"],[253,"Eddie Milner","Cincinnati Reds"],[254,"Bob Tewksbury","New York Yankees"],[255,"Juan Samuel","Philadelphia Phillies"],[256,"George Brett / Frank White LL","Kansas City Royals"],[257,"Bob Forsch","St. Louis Cardinals"],[258,"Steve Yeager","Seattle Mariners"],[259,"Mike Greenwell","Boston Red Sox"],[260,"Vida Blue","San Francisco Giants"],[261,"Ruben Sierra","Texas Rangers"],[262,"Jim Winn","Pittsburgh Pirates"],[263,"Stan Javier","Oakland Athletics"],[264,"Checklist #2: 133-264",""],[265,"Darrell Evans","Detroit Tigers"],[266,"Jeff Hamilton","Los Angeles Dodgers"],[267,"Howard Johnson","New York Mets"],[268,"Pat Corrales MGR","Cleveland Indians"],[269,"Cliff Speck","Atlanta Braves"],[270,"Jody Davis","Chicago Cubs"],[271,"Mike Brown","Seattle Mariners"],[272,"Andres Galarraga","Montreal Expos"],[273,"Gene Nelson","Chicago White Sox"],[274,"Jeff Hearron","Toronto Blue Jays"],[275,"LaMarr Hoyt","San Diego Padres"],[276,"Jackie Gutierrez","Baltimore Orioles"],[277,"Juan Agosto","Minnesota Twins"],[278,"Gary Pettis","California Angels"],[279,"Dan Plesac","Milwaukee Brewers"],[280,"Jeffrey Leonard","San Francisco Giants"],[281,"Pete Rose LL","Cincinnati Reds"],[282,"Jeff Calhoun","Houston Astros"],[283,"Doug Drabek","New York Yankees"],[284,"John Moses","Seattle Mariners"],[285,"Dennis Boyd","Boston Red Sox"],[286,"Mike Woodard","San Francisco Giants"],[287,"Dave Von Ohlen","Oakland Athletics"],[288,"Tito Landrum","St. Louis Cardinals"],[289,"Bob Kipper","Pittsburgh Pirates"],[290,"Leon Durham","Chicago Cubs"],[291,"Mitch Williams","Texas Rangers"],[292,"Franklin Stubbs","Los Angeles Dodgers"],[293,"Bob Rodgers MGR","Montreal Expos"],[294,"Steve Jeltz","Philadelphia Phillies"],[295,"Len Dykstra","New York Mets"],[296,"Andres Thomas RC RCup","Atlanta Braves"],[297,"Don Schulze","Cleveland Indians"],[298,"Larry Herndon","Detroit Tigers"],[299,"Joel Davis","Chicago White Sox"],[300,"Reggie Jackson","California Angels"],[301,"Luis Aquino","Toronto Blue Jays"],[302,"Bill Schroeder","Milwaukee Brewers"],[303,"Juan Berenguer","San Francisco Giants"],[304,"Phil Garner MG","Houston Astros"],[305,"John Franco","Cincinnati Reds"],[306,"Rich Gedman / John McNamara / Tom Seaver LL","Boston Red Sox"],[307,"Lee Guetterman","Seattle Mariners"],[308,"Don Slaught","Texas Rangers"],[309,"Mike Young","Baltimore Orioles"],[310,"Frank Viola","Minnesota Twins"],[311,"Rickey Henderson TBTC","Oakland Athletics"],[312,"Reggie Jackson TBTC","New York Yankees"],[313,"Roberto Clemente TBTC","Pittsburgh Pirates"],[314,"Carl Yastrzemski TBTC","Boston Red Sox"],[315,"Maury Wills TBTC","Los Angeles Dodgers"],[316,"Brian Fisher","New York Yankees"],[317,"Clint Hurdle","St. Louis Cardinals"],[318,"Jim Fregosi MGR","Chicago White Sox"],[319,"Greg Swindell","Cleveland Indians"],[320,"Barry Bonds","Pittsburgh Pirates"],[321,"Mike Laga","St. Louis Cardinals"],[322,"Chris Bando","Cleveland Indians"],[323,"Al Newman","Montreal Expos"],[324,"Dave Palmer","Atlanta Braves"],[325,"Garry Templeton","San Diego Padres"],[326,"Mark Gubicza","Kansas City Royals"],[327,"Dale Sveum","Milwaukee Brewers"],[328,"Bob Welch","Los Angeles Dodgers"],[329,"Ron Roenicke","Philadelphia Phillies"],[330,"Mike Scott","Houston Astros"],[331,"Gary Carter / Darryl Strawberry LL","New York Mets"],[332,"Joe Price","Cincinnati Reds"],[333,"Ken Phelps","Seattle Mariners"],[334,"Ed Correa","Texas Rangers"],[335,"Candy Maldonado","San Francisco Giants"],[336,"Allan Anderson","Minnesota Twins"],[337,"Darrell Miller","California Angels"],[338,"Tim Conroy","St. Louis Cardinals"],[339,"Donnie Hill","Oakland Athletics"],[340,"Roger Clemens","Boston Red Sox"],[341,"Mike Brown","Pittsburgh Pirates"],[342,"Bob James","Chicago White Sox"],[343,"Hal Lanier MGR","Houston Astros"],[344,"Joe Niekro VAR","New York Yankees"],[345,"Andre Dawson","Montreal Expos"],[346,"Shawon Dunston","Chicago Cubs"],[347,"Mickey Brantley","Seattle Mariners"],[348,"Carmelo Martinez","San Diego Padres"],[349,"Storm Davis","Baltimore Orioles"],[350,"Keith Hernandez","New York Mets"],[351,"Gene Garber","Atlanta Braves"],[352,"Mike Felder","Milwaukee Brewers"],[353,"Ernie Camacho","Cleveland Indians"],[354,"Jamie Quirk","Kansas City Royals"],[355,"Don Carman","Philadelphia Phillies"],[356,"Ed Brinkman / Julio Cruz LL","Chicago White Sox"],[357,"Steve Fireovid","Seattle Mariners"],[358,"Sal Butera","Cincinnati Reds"],[359,"Doug Corbett","California Angels"],[360,"Pedro Guerrero","Los Angeles Dodgers"],[361,"Mark Thurmond","Detroit Tigers"],[362,"Luis Quinones","San Francisco Giants"],[363,"Jose Guzman","Texas Rangers"],[364,"Randy Bush","Minnesota Twins"],[365,"Rick Rhoden","Pittsburgh Pirates"],[366,"Mark McGwire","Oakland Athletics"],[367,"Jeff Lahti","St. Louis Cardinals"],[368,"John McNamara MGR","Boston Red Sox"],[369,"Brian Dayett","Chicago Cubs"],[370,"Fred Lynn","Baltimore Orioles"],[371,"Mark Eichhorn","Toronto Blue Jays"],[372,"Jerry Mumphrey","Chicago Cubs"],[373,"Jeff Dedmon","Atlanta Braves"],[374,"Glenn Hoffman","Boston Red Sox"],[375,"Ron Guidry","New York Yankees"],[376,"Scott Bradley","Seattle Mariners"],[377,"John Henry Johnson","Milwaukee Brewers"],[378,"Rafael Santana","New York Mets"],[379,"John Russell","Philadelphia Phillies"],[380,"Rich Gossage","San Diego Padres"],[381,"Buck Rodgers / Mike Fitzgerald LL","Montreal Expos"],[382,"Rudy Law","Kansas City Royals"],[383,"Ron Davis","Chicago Cubs"],[384,"Johnny Grubb","Detroit Tigers"],[385,"Orel Hershiser","Los Angeles Dodgers"],[386,"Dickie Thon","Houston Astros"],[387,"T.R. Bryden","California Angels"],[388,"Geno Petralli","Texas Rangers"],[389,"Jeff D. Robinson","San Francisco Giants"],[390,"Gary Matthews","Chicago Cubs"],[391,"Jay Howell","Oakland Athletics"],[392,"Checklist #3: 265-396",""],[393,"Pete Rose MGR","Cincinnati Reds"],[394,"Mike Bielecki","Pittsburgh Pirates"],[395,"Damaso Garcia","Toronto Blue Jays"],[396,"Tim Lollar","Boston Red Sox"],[397,"Greg Walker","Chicago White Sox"],[398,"Brad Havens","Baltimore Orioles"],[399,"Curt Ford","St. Louis Cardinals"],[400,"George Brett","Kansas City Royals"],[401,"Billy Joe Robidoux","Milwaukee Brewers"],[402,"Mike Trujillo","Seattle Mariners"],[403,"Jerry Royster MG","San Diego Padres"],[404,"Doug Sisk","New York Mets"],[405,"Brook Jacoby","Cleveland Indians"],[406,"Rickey Henderson / Don Mattingly LL","New York Yankees"],[407,"Jim Acker","Atlanta Braves"],[408,"John Mizerock","Houston Astros"],[409,"Milt Thompson","Philadelphia Phillies"],[410,"Fernando Valenzuela","Los Angeles Dodgers"],[411,"Darnell Coles","Detroit Tigers"],[412,"Eric Davis","Cincinnati Reds"],[413,"Moose Haas","Oakland Athletics"],[414,"Joe Orsulak","Pittsburgh Pirates"],[415,"Bobby Witt","Texas Rangers"],[416,"Tom Nieto","Montreal Expos"],[417,"Pat Perry","St. Louis Cardinals"],[418,"Dick Williams MGR","Seattle Mariners"],[419,"Mark Portugal","Minnesota Twins"],[420,"Will Clark","San Francisco Giants"],[421,"Jose DeLeon","Chicago White Sox"],[422,"Jack Howell","California Angels"],[423,"Jaime Cocanower","Milwaukee Brewers"],[424,"Chris Speier","Chicago Cubs"],[425,"Tom Seaver","Boston Red Sox"],[426,"Floyd Rayford","Baltimore Orioles"],[427,"Edwin Nunez","Seattle Mariners"],[428,"Bruce Bochy MG","San Diego Padres"],[429,"Tim Pyznarski","San Diego Padres"],[430,"Mike Schmidt","Philadelphia Phillies"],[431,"Alex Trevino / Greg Mayberry / Ron Perranowski LL","Los Angeles Dodgers"],[432,"Jim Slaton","Detroit Tigers"],[433,"Ed Hearn","New York Mets"],[434,"Mike Fischlin","New York Yankees"],[435,"Bruce Sutter","Atlanta Braves"],[436,"Andy Allanson RC RCup","Cleveland Indians"],[437,"Ted Power","Cincinnati Reds"],[438,"Kelly Downs","San Francisco Giants"],[439,"Karl Best","Seattle Mariners"],[440,"Willie McGee","St. Louis Cardinals"],[441,"Dave Leiper","Oakland Athletics"],[442,"Mitch Webster","Montreal Expos"],[443,"John Felske MGR","Philadelphia Phillies"],[444,"Jeff Russell","Texas Rangers"],[445,"Dave Lopes","Houston Astros"],[446,"Chuck Finley","California Angels"],[447,"Bill Almon","Pittsburgh Pirates"],[448,"Chris Bosio","Milwaukee Brewers"],[449,"Pat Dodson","Boston Red Sox"],[450,"Kirby Puckett","Minnesota Twins"],[451,"Joe Sambito","Boston Red Sox"],[452,"Dave Henderson","Boston Red Sox"],[453,"Scott Terry","Cincinnati Reds"],[454,"Luis Salazar","Chicago White Sox"],[455,"Mike Boddicker","Baltimore Orioles"],[456,"Keith Atherton / Tony La Russa / Carney Lansford / Mickey Tettleton LL","Oakland Athletics"],[457,"Len Matuszek","Los Angeles Dodgers"],[458,"Kelly Gruber","Toronto Blue Jays"],[459,"Dennis Eckersley","Chicago Cubs"],[460,"Darryl Strawberry","New York Mets"],[461,"Craig McMurtry","Atlanta Braves"],[462,"Scott Fletcher","Texas Rangers"],[463,"Tom Candiotti","Cleveland Indians"],[464,"Butch Wynegar","New York Yankees"],[465,"Todd Worrell RCup","St. Louis Cardinals"],[466,"Kal Daniels","Cincinnati Reds"],[467,"Randy St. Claire","Montreal Expos"],[468,"George Bamberger MGR","Milwaukee Brewers"],[469,"Mike Diaz","Pittsburgh Pirates"],[470,"Dave Dravecky","San Diego Padres"],[471,"Ronn Reynolds","Philadelphia Phillies"],[472,"Bill Doran","Houston Astros"],[473,"Steve Farr","Kansas City Royals"],[474,"Jerry Narron MG","California Angels"],[475,"Scott Garrelts","San Francisco Giants"],[476,"Danny Tartabull RCup","Seattle Mariners"],[477,"Ken Howell","Los Angeles Dodgers"],[478,"Tim Laudner","Minnesota Twins"],[479,"Bob Sebra","Montreal Expos"],[480,"Jim Rice","Boston Red Sox"],[481,"Von Hayes / Juan Samuel / Glenn Wilson LL","Philadelphia Phillies"],[482,"Daryl Boston","Chicago White Sox"],[483,"Dwight Lowry","Detroit Tigers"],[484,"Jim Traber","Baltimore Orioles"],[485,"Tony Fernandez","Toronto Blue Jays"],[486,"Otis Nixon","Cleveland Indians"],[487,"Dave Gumpert","Chicago Cubs"],[488,"Ray Knight","New York Mets"],[489,"Bill Gullickson","Cincinnati Reds"],[490,"Dale Murphy","Atlanta Braves"],[491,"Ron Karkovice","Chicago White Sox"],[492,"Mike Heath","Detroit Tigers"],[493,"Tom Lasorda MGR","Los Angeles Dodgers"],[494,"Barry Jones","Pittsburgh Pirates"],[495,"Gorman Thomas","Milwaukee Brewers"],[496,"Bruce Bochte","Oakland Athletics"],[497,"Dale Mohorcic","Texas Rangers"],[498,"Bob Kearney","Seattle Mariners"],[499,"Bruce Ruffin RC RCup","Philadelphia Phillies"],[500,"Don Mattingly","New York Yankees"],[501,"Craig Lefferts","San Diego Padres"],[502,"Dick Schofield","California Angels"],[503,"Larry Andersen","Houston Astros"],[504,"Mickey Hatcher","Minnesota Twins"],[505,"Bryn Smith","Montreal Expos"],[506,"Rich Bordi / Earl Weaver / Rick Dempsey LL","Baltimore Orioles"],[507,"Dave Stapleton","Boston Red Sox"],[508,"Scott Bankhead","Kansas City Royals"],[509,"Enos Cabell","Los Angeles Dodgers"],[510,"Tom Henke","Toronto Blue Jays"],[511,"Steve Lyons","Chicago White Sox"],[512,"Dave Magadan","New York Mets"],[513,"Carmen Castillo","Cleveland Indians"],[514,"Orlando Mercado MG","Texas Rangers"],[515,"Willie Hernandez","Detroit Tigers"],[516,"Ted Simmons","Atlanta Braves"],[517,"Mario Soto","Cincinnati Reds"],[518,"Gene Mauch MGR","California Angels"],[519,"Curt Young","Oakland Athletics"],[520,"Jack Clark","St. Louis Cardinals"],[521,"Rick Reuschel","Pittsburgh Pirates"],[522,"Checklist #4: 397-528",""],[523,"Earnie Riles","Milwaukee Brewers"],[524,"Bob Shirley","New York Yankees"],[525,"Phil Bradley","Seattle Mariners"],[526,"Roger Mason","San Francisco Giants"],[527,"Jim Wohlford","Montreal Expos"],[528,"Ken Dixon","Baltimore Orioles"],[529,"Alvaro Espinoza","Minnesota Twins"],[530,"Tony Gwynn","San Diego Padres"],[531,"Yogi Berra / Hal Lanier / Denis Menke / Gene Tenace LL","Houston Astros"],[532,"Jeff Stone","Philadelphia Phillies"],[533,"Argenis Salazar","Kansas City Royals"],[534,"Scott Sanderson","Chicago Cubs"],[535,"Tony Armas","Boston Red Sox"],[536,"Terry Mulholland","San Francisco Giants"],[537,"Rance Mulliniks","Toronto Blue Jays"],[538,"Tom Niedenfuer","Los Angeles Dodgers"],[539,"Reid Nichols","Chicago White Sox"],[540,"Terry Kennedy","San Diego Padres"],[541,"Rafael Belliard","Pittsburgh Pirates"],[542,"Ricky Horton","St. Louis Cardinals"],[543,"Dave Johnson MGR","New York Mets"],[544,"Zane Smith","Atlanta Braves"],[545,"Buddy Bell","Cincinnati Reds"],[546,"Mike Morgan","Seattle Mariners"],[547,"Rob Deer","Milwaukee Brewers"],[548,"Bill Mooneyham","Oakland Athletics"],[549,"Bob Melvin","San Francisco Giants"],[550,"Pete Incaviglia RC RCup","Texas Rangers"],[551,"Frank Wills","Cleveland Indians"],[552,"Larry Sheets","Baltimore Orioles"],[553,"Mike Maddux","Philadelphia Phillies"],[554,"Buddy Biancalana","Kansas City Royals"],[555,"Dennis Rasmussen","New York Yankees"],[556,"Bob Boone / Marcel Lachemann / Mike Witt LL","California Angels"],[557,"John Cerutti","Toronto Blue Jays"],[558,"Greg Gagne","Minnesota Twins"],[559,"Lance McCullers","San Diego Padres"],[560,"Glenn Davis","Houston Astros"],[561,"Rey Quinones","Seattle Mariners"],[562,"Bryan Clutterbuck","Milwaukee Brewers"],[563,"John Stefero","Baltimore Orioles"],[564,"Larry McWilliams","Pittsburgh Pirates"],[565,"Dusty Baker MG","Oakland Athletics"],[566,"Tim Hulett","Chicago White Sox"],[567,"Greg Mathews","St. Louis Cardinals"],[568,"Earl Weaver MGR","Baltimore Orioles"],[569,"Wade Rowdon","Cincinnati Reds"],[570,"Sid Fernandez","New York Mets"],[571,"Ozzie Virgil","Atlanta Braves"],[572,"Pete Ladd","Seattle Mariners"],[573,"Hal McRae MG","Kansas City Royals"],[574,"Manny Lee","Toronto Blue Jays"],[575,"Pat Tabler","Cleveland Indians"],[576,"Frank Pastore","Minnesota Twins"],[577,"Dann Bilardello","Montreal Expos"],[578,"Billy Hatcher","Houston Astros"],[579,"Rick Burleson","California Angels"],[580,"Mike Krukow","San Francisco Giants"],[581,"Ron Cey / Steve Trout LL","Chicago Cubs"],[582,"Bruce Berenyi","New York Mets"],[583,"Junior Ortiz","Pittsburgh Pirates"],[584,"Ron Kittle","New York Yankees"],[585,"Scott Bailes","Cleveland Indians"],[586,"Ben Oglivie","Milwaukee Brewers"],[587,"Eric Plunk","Oakland Athletics"],[588,"Wallace Johnson","Montreal Expos"],[589,"Steve Crawford","Boston Red Sox"],[590,"Vince Coleman","St. Louis Cardinals"],[591,"Spike Owen","Boston Red Sox"],[592,"Chris Welsh","Cincinnati Reds"],[593,"Chuck Tanner MGR","Atlanta Braves"],[594,"Rick Anderson","New York Mets"],[595,"Keith Hernandez AS","New York Mets"],[596,"Steve Sax AS","Los Angeles Dodgers"],[597,"Mike Schmidt AS","Philadelphia Phillies"],[598,"Ozzie Smith AS","St. Louis Cardinals"],[599,"Tony Gwynn AS","San Diego Padres"],[600,"Dave Parker AS","Cincinnati Reds"],[601,"Darryl Strawberry AS","New York Mets"],[602,"Gary Carter AS","New York Mets"],[603,"Dwight Gooden AS","New York Mets"],[604,"Fernando Valenzuela AS","Los Angeles Dodgers"],[605,"Todd Worrell AS","St. Louis Cardinals"],[606,"Don Mattingly AS","New York Yankees"],[607,"Tony Bernazard AS","Cleveland Indians"],[608,"Wade Boggs AS","Boston Red Sox"],[609,"Cal Ripken, Jr. AS","Baltimore Orioles"],[610,"Jim Rice AS","Boston Red Sox"],[611,"Kirby Puckett AS","Minnesota Twins"],[612,"George Bell AS","Toronto Blue Jays"],[613,"Lance Parrish AS","Detroit Tigers"],[614,"Roger Clemens AS","Boston Red Sox"],[615,"Teddy Higuera AS","Milwaukee Brewers"],[616,"Dave Righetti AS","New York Yankees"],[617,"Al Nipper","Boston Red Sox"],[618,"Tom Kelly MGR","Minnesota Twins"],[619,"Jerry Reed","Seattle Mariners"],[620,"Jose Canseco RCup","Oakland Athletics"],[621,"Danny Cox","St. Louis Cardinals"],[622,"Glenn Braggs","Milwaukee Brewers"],[623,"Kurt Stillwell","Cincinnati Reds"],[624,"Tim Burke","Montreal Expos"],[625,"Mookie Wilson","New York Mets"],[626,"Joel Skinner","New York Yankees"],[627,"Ken Oberkfell","Atlanta Braves"],[628,"Bob Walk","Pittsburgh Pirates"],[629,"Larry Parrish","Texas Rangers"],[630,"John Candelaria","California Angels"],[631,"Sparky Anderson / Willie Hernandez LL","Detroit Tigers"],[632,"Rob Woodward","Boston Red Sox"],[633,"Jose Uribe","San Francisco Giants"],[634,"Rafael Palmeiro","Chicago Cubs"],[635,"Ken Schrom","Cleveland Indians"],[636,"Darren Daulton","Philadelphia Phillies"],[637,"Bip Roberts","San Diego Padres"],[638,"Rich Bordi","Baltimore Orioles"],[639,"Gerald Perry","Atlanta Braves"],[640,"Mark Clear","Milwaukee Brewers"],[641,"Domingo Ramos","Seattle Mariners"],[642,"Al Pulido","New York Yankees"],[643,"Ron Shepherd","Toronto Blue Jays"],[644,"John Denny","Cincinnati Reds"],[645,"Dwight Evans","Boston Red Sox"],[646,"Mike Mason","Texas Rangers"],[647,"Tom Lawless","St. Louis Cardinals"],[648,"Barry Larkin","Cincinnati Reds"],[649,"Mickey Tettleton","Oakland Athletics"],[650,"Hubie Brooks","Montreal Expos"],[651,"Benny Distefano","Pittsburgh Pirates"],[652,"Terry Forster","California Angels"],[653,"Kevin Mitchell","New York Mets"],[654,"Checklist #5: 529-660",""],[655,"Jesse Barfield","Toronto Blue Jays"],[656,"Bobby Valentine / Ricky Wright LL","Texas Rangers"],[657,"Tom Waddell","Cleveland Indians"],[658,"Robby Thompson RC RCup","San Francisco Giants"],[659,"Aurelio Lopez","Houston Astros"],[660,"Bob Horner","Atlanta Braves"],[661,"Lou Whitaker","Detroit Tigers"],[662,"Frank DiPino","Chicago Cubs"],[663,"Cliff Johnson","Toronto Blue Jays"],[664,"Mike Marshall","Los Angeles Dodgers"],[665,"Rod Scurry","New York Yankees"],[666,"Von Hayes","Philadelphia Phillies"],[667,"Ron Hassey","Chicago White Sox"],[668,"Juan Bonilla","Baltimore Orioles"],[669,"Bud Black","Kansas City Royals"],[670,"Jose Cruz","Houston Astros"],[671,"Ray Soff ERR (No \"D*\" before copyright line","St. Louis Cardinals"],[672,"Chili Davis","San Francisco Giants"],[673,"Don Sutton","California Angels"],[674,"Bill Campbell","Detroit Tigers"],[675,"Ed Romero","Boston Red Sox"],[676,"Charlie Moore","Milwaukee Brewers"],[677,"Bob Grich","California Angels"],[678,"Carney Lansford","Oakland Athletics"],[679,"Kent Hrbek","Minnesota Twins"],[680,"Ryne Sandberg","Chicago Cubs"],[681,"George Bell","Toronto Blue Jays"],[682,"Jerry Reuss","Los Angeles Dodgers"],[683,"Gary Roenicke","New York Yankees"],[684,"Kent Tekulve","Philadelphia Phillies"],[685,"Jerry Hairston","Chicago White Sox"],[686,"Doyle Alexander","Atlanta Braves"],[687,"Alan Trammell","Detroit Tigers"],[688,"Juan Beniquez","Baltimore Orioles"],[689,"Darrell Porter","Texas Rangers"],[690,"Dane Iorg","San Diego Padres"],[691,"Dave Parker","Cincinnati Reds"],[692,"Frank White","Kansas City Royals"],[693,"Terry Puhl","Houston Astros"],[694,"Phil Niekro","Cleveland Indians"],[695,"Chico Walker","Chicago Cubs"],[696,"Gary Lucas","California Angels"],[697,"Ed Lynch","Chicago Cubs"],[698,"Ernie Whitt","Toronto Blue Jays"],[699,"Ken Landreaux","Los Angeles Dodgers"],[700,"Dave Bergman","Detroit Tigers"],[701,"Willie Randolph","New York Yankees"],[702,"Greg Gross","Philadelphia Phillies"],[703,"Dave Schmidt","Chicago White Sox"],[704,"Jesse Orosco","New York Mets"],[705,"Bruce Hurst","Boston Red Sox"],[706,"Rick Manning","Milwaukee Brewers"],[707,"Bob McClure","Montreal Expos"],[708,"Scott McGregor","Baltimore Orioles"],[709,"Dave Kingman","Oakland Athletics"],[710,"Gary Gaetti","Minnesota Twins"],[711,"Ken Griffey, Sr.","Atlanta Braves"],[712,"Don Robinson","Pittsburgh Pirates"],[713,"Tom Brookens","Detroit Tigers"],[714,"Dan Quisenberry","Kansas City Royals"],[715,"Bob Dernier","Chicago Cubs"],[716,"Rick Leach","Toronto Blue Jays"],[717,"Ed Vande Berg","Los Angeles Dodgers"],[718,"Steve Carlton","Chicago White Sox"],[719,"Tom Hume","Philadelphia Phillies"],[720,"Rich Dotson","Chicago White Sox"],[721,"Tom Herr","St. Louis Cardinals"],[722,"Bob Knepper","Houston Astros"],[723,"Brett Butler","Cleveland Indians"],[724,"Greg Minton","San Francisco Giants"],[725,"George Hendrick","California Angels"],[726,"Frank Tanana","Detroit Tigers"],[727,"Mike Moore","Seattle Mariners"],[728,"Tippy Martinez","Baltimore Orioles"],[729,"Tom Paciorek","Texas Rangers"],[730,"Eric Show","San Diego Padres"],[731,"Dave Concepcion","Cincinnati Reds"],[732,"Manny Trillo","Chicago Cubs"],[733,"Bill Caudill","Toronto Blue Jays"],[734,"Bill Madlock","Los Angeles Dodgers"],[735,"Rickey Henderson","New York Yankees"],[736,"Steve Bedrosian","Philadelphia Phillies"],[737,"Floyd Bannister","Chicago White Sox"],[738,"Jorge Orta","Kansas City Royals"],[739,"Chet Lemon","Detroit Tigers"],[740,"Rich Gedman","Boston Red Sox"],[741,"Paul Molitor","Milwaukee Brewers"],[742,"Andy McGaffigan","Montreal Expos"],[743,"Dwayne Murphy","Oakland Athletics"],[744,"Roy Smalley","Minnesota Twins"],[745,"Glenn Hubbard","Atlanta Braves"],[746,"Bob Ojeda","New York Mets"],[747,"Johnny Ray","Pittsburgh Pirates"],[748,"Mike Flanagan","Baltimore Orioles"],[749,"Ozzie Smith","St. Louis Cardinals"],[750,"Steve Trout","Chicago Cubs"],[751,"Garth Iorg","Toronto Blue Jays"],[752,"Dan Petry","Detroit Tigers"],[753,"Rick Honeycutt","Los Angeles Dodgers"],[754,"Dave LaPoint","San Diego Padres"],[755,"Luis Aguayo","Philadelphia Phillies"],[756,"Carlton Fisk","Chicago White Sox"],[757,"Nolan Ryan","Houston Astros"],[758,"Tony Bernazard","Cleveland Indians"],[759,"Joel Youngblood","San Francisco Giants"],[760,"Mike Witt","California Angels"],[761,"Greg Pryor","Kansas City Royals"],[762,"Gary Ward","Texas Rangers"],[763,"Tim Flannery","San Diego Padres"],[764,"Bill Buckner","Boston Red Sox"],[765,"Kirk Gibson","Detroit Tigers"],[766,"Don Aase","Baltimore Orioles"],[767,"Ron Cey","Chicago Cubs"],[768,"Dennis Lamp","Toronto Blue Jays"],[769,"Steve Sax","Los Angeles Dodgers"],[770,"Dave Winfield","New York Yankees"],[771,"Shane Rawley","Philadelphia Phillies"],[772,"Harold Baines","Chicago White Sox"],[773,"Robin Yount","Milwaukee Brewers"],[774,"Wayne Krenchicki","Montreal Expos"],[775,"Joaquin Andujar","Oakland Athletics"],[776,"Tom Brunansky","Minnesota Twins"],[777,"Chris Chambliss","Atlanta Braves"],[778,"Jack Morris","Detroit Tigers"],[779,"Craig Reynolds","Houston Astros"],[780,"Andre Thornton","Cleveland Indians"],[781,"Atlee Hammaker","San Francisco Giants"],[782,"Brian Downing","California Angels"],[783,"Willie Wilson","Kansas City Royals"],[784,"Cal Ripken, Jr.","Baltimore Orioles"],[785,"Terry Francona","Chicago Cubs"],[786,"Jimy Williams MGR","Toronto Blue Jays"],[787,"Alejandro Pena","Los Angeles Dodgers"],[788,"Tim Stoddard","New York Yankees"],[789,"Dan Schatzeder","Philadelphia Phillies"],[790,"Julio Cruz","Chicago White Sox"],[791,"Lance Parrish","Detroit Tigers"],[792,"Checklist #6: 661-792",""]];
+    return {
+      id: '1987-topps-baseball',
+      name: 'Topps Baseball',
+      cards: rows.map(([number, player, team]) => ({
+        id: String(number), number: String(number), player, team
+      }))
+    };
+  }
+  function starter() {
+    return {
+      id: '1986-fleer-basketball-stickers',
+      name: 'Fleer Basketball Stickers',
+      cards: [
+        ['Kareem Abdul-Jabbar', 'Los Angeles Lakers'],
+        ['Larry Bird', 'Boston Celtics'],
+        ['Adrian Dantley', 'Utah Jazz'],
+        ['Alex English', 'Denver Nuggets'],
+        ['Julius Erving', 'Philadelphia 76ers'],
+        ['Patrick Ewing', 'New York Knicks'],
+        ['Magic Johnson', 'Los Angeles Lakers'],
+        ['Michael Jordan', 'Chicago Bulls'],
+        ['Akeem Olajuwon', 'Houston Rockets'],
+        ['Isiah Thomas', 'Detroit Pistons'],
+        ['Dominique Wilkins', 'Atlanta Hawks']
+      ].map(([player, team], index) => ({
+        id: String(index + 1), number: String(index + 1), player, team
+      }))
+    };
+  }
+  async function api(path, parameters) {
+    if (location.protocol === 'file:') {
+      throw Error('For online sets, launch Start Checklist.command with a Trading Card API token.');
+    }
+    const response = await fetch(path + '?' + new URLSearchParams(parameters));
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || 'The card service is unavailable.');
+    return result;
+  }
+  function remember(list, selectedYear) {
+    const prior = new Map((data[list.id]?.cards || []).map(card => [card.id, card.owned]));
+    data[list.id] = {year: selectedYear, name: list.name, cards: list.cards.map(card => ({
+      ...card, owned: prior.get(card.id) || false
+    }))};
+    options(list.id);
+    status.textContent = 'Imported ' + list.cards.length + ' cards.';
+    save();
+  }
+  function show() {
+    output.replaceChildren();
+    const list = data[active];
+    if (!list) return;
+    const summary = make('h2', undefined, output);
+    const groups = new Map();
+    for (const card of list.cards) {
+      const teams = card.teams?.length ? card.teams : [card.team || 'No team listed'];
+      for (const team of teams) {
+        if (!groups.has(team)) groups.set(team, []);
+        groups.get(team).push(card);
+      }
+    }
+    const counts = [], boxes = [];
+    function refresh() {
+      for (const [check, card] of boxes) check.checked = card.owned;
+      summary.textContent = list.year + ' ' + list.name + ' · ' + list.cards.filter(c => c.owned).length + '/' + list.cards.length + ' owned';
+      for (const [team, cards, heading] of counts) {
+        heading.textContent = team + ' · ' + cards.filter(c => c.owned).length + '/' + cards.length;
+      }
+    }
+    for (const [team, cards] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+      const group = make('details', undefined, output);
+      const heading = make('summary', undefined, group);
+      counts.push([team, cards, heading]);
+      for (const card of cards) {
+        const row = make('label', undefined, group);
+        row.className = 'card-row';
+        const check = make('input', undefined, row);
+        check.type = 'checkbox';
+        boxes.push([check, card]);
+        make('span', (card.number ? '#' + card.number + ' ' : '') + card.player + (card.variant ? ' · ' + card.variant : ''), row);
+        check.onchange = () => { card.owned = check.checked; save(); refresh(); };
+      }
+    }
+    refresh();
+  }
+  const matches = new Map();
+  function options(selection) {
+    existing.replaceChildren();
+    make('option', 'Choose a checklist', existing).value = '';
+    for (const [key, list] of matches) make('option', list.name, existing).value = key;
+    for (const [key, list] of Object.entries(data)) {
+      if (!matches.has(key)) make('option', list.year + ' ' + list.name, existing).value = key;
+    }
+    active = selection || '';
+    existing.value = active;
+    show();
+  }
+  async function load(match, selectedYear, ticket) {
+    if (data[match.id]?.cards.length) {
+      options(match.id);
+      status.textContent = 'Opened your saved checklist.';
+      return;
+    }
+    status.textContent = 'Importing ' + match.name + '…';
+    const result = await api('/api/cards', {id: match.id});
+    if (ticket !== request) return;
+    if (!result.length) throw Error('The provider has no cards listed for this set.');
+    remember({...match, cards: result}, selectedYear);
+  }
+  existing.onchange = async () => {
+    const key = existing.value;
+    const ticket = ++request;
+    add.disabled = false;
+    options(key);
+    status.textContent = '';
+    if (!key || data[key]) return;
+    const match = matches.get(key);
+    try { await load(match, match.year, ticket); }
+    catch (error) { if (ticket === request) status.textContent = error.message; }
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const ticket = ++request;
+    add.disabled = true;
+    matches.clear();
+    options();
+    try {
+      const selectedYear = year(), sport = selectedSport.value, maker = manufacturer();
+      if (!/^\d{4}$/.test(selectedYear) || !maker) throw Error('Enter a four-digit year and a manufacturer.');
+      if (selectedYear === '1987' && sport === 'Baseball' && /^topps(?: company)?$/i.test(maker)) {
+        remember(topps1987(), selectedYear);
+        return;
+      }
+      if (selectedYear === '1986' && sport === 'Basketball' && /^fleer(?: corp(?:oration)?\.?)?$/i.test(maker)) {
+        remember(starter(), selectedYear);
+        return;
+      }
+      status.textContent = 'Finding matching sets…';
+      const results = await api('/api/sets', {year: selectedYear, sport, manufacturer: maker});
+      if (ticket !== request) return;
+      if (!results.length) throw Error('No matching sets were found in the catalog.');
+      for (const result of results) matches.set(result.id, {...result, year: selectedYear});
+      options(results[0].id);
+      await load(results[0], selectedYear, ticket);
+    } catch (error) {
+      if (ticket === request) status.textContent = error.message;
+    } finally {
+      if (ticket === request) add.disabled = false;
+    }
+  };
+  options();
+  return () => {};
+}
+</script>
+<script id="studio">
+const el = id => document.getElementById(id);
+const source = el('source'), canvas = el('canvas'), inspector = el('inspector');
+const example = `app "Team Card Checklist"
+state year = ""
+state manufacturer = ""
+input releaseYear "Year" => year
+input maker "Manufacturer" => manufacturer
+checklist collection year manufacturer
+`;
+let program, runtime, mode = 'design', selected, dragged;
+const storageKey = 'panelscript-card-checklist-source-v1';
+
+function report(message, error = false) {
+  el('status').textContent = message;
+  el('status').classList.toggle('error', error);
+}
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderApp(parent, compiled, engine, decorate) {
+  parent.replaceChildren(element('h1', compiled.title));
+  const updates = [];
+  const refresh = () => updates.forEach(update => update());
+  for (const widget of compiled.widgets) {
+    const box = element('div');
+    box.className = 'widget';
+    const {kind, expr, label, target, handler} = widget;
+    let control;
+    if (kind === 'checklist') {
+      control = element('section');
+      if (decorate) control.textContent = 'Team checklist · select Run app to search and import cards';
+      else updates.push(renderChecklist(control, widget, engine));
+    } else if (kind === 'input') {
+      control = element('label', label);
+      const field = element('input');
+      field.type = 'text';
+      field.addEventListener('input', () => {
+        engine.state.set(target, field.value);
+        refresh();
+      });
+      updates.push(() => {
+        const value = String(engine.state.get(target));
+        if (field.value !== value) field.value = value;
+      });
+      control.append(field);
+    } else if (kind === 'divider') control = element('hr');
+    else {
+      control = element({heading:'h2', text:'p', button:'button'}[kind]);
+      updates.push(() => { control.textContent = engine.value(expr); });
+      if (kind === 'button') control.onclick = () => { engine.invoke(handler); refresh(); };
+    }
+    box.append(control);
+    if (decorate) {
+      if ('tabIndex' in control) control.tabIndex = -1;
+      if (kind === 'input') control.lastChild.tabIndex = -1;
+      decorate(box, widget);
+    }
+    parent.append(box);
+  }
+  refresh();
+}
+
+function decorate(box, widget) {
+  box.classList.toggle('selected', selected === widget.id);
+  box.tabIndex = 0;
+  box.draggable = true;
+  box.setAttribute('role', 'button');
+  box.setAttribute('aria-label', 'Select ' + widget.id);
+  const select = () => {
+    selected = widget.id;
+    for (const sibling of canvas.querySelectorAll('.selected')) sibling.classList.remove('selected');
+    box.classList.add('selected');
+    showInspector();
+  };
+  box.onclick = select;
+  box.onkeydown = event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); }
+  };
+  box.ondragstart = event => {
+    dragged = widget.id;
+    event.dataTransfer.setData('text/plain', widget.id);
+    event.dataTransfer.effectAllowed = 'move';
+  };
+  box.ondragend = () => { dragged = undefined; };
+  box.ondragover = event => {
+    if (!dragged || dragged === widget.id) return;
+    event.preventDefault();
+    box.classList.add('drag-target');
+  };
+  box.ondragleave = () => box.classList.remove('drag-target');
+  box.ondrop = event => {
+    event.preventDefault();
+    box.classList.remove('drag-target');
+    const from = program.widgets.findIndex(item => item.id === dragged);
+    if (from >= 0) move(from, program.widgets.indexOf(widget));
+    dragged = undefined;
+  };
+}
+
+function sync() {
+  if (mode === 'run') mode = 'design';
+  try { localStorage.setItem(storageKey, source.value); } catch {}
+  update();
+}
+
+function update() {
+  el('design').setAttribute('aria-pressed', mode === 'design');
+  el('run').setAttribute('aria-pressed', mode === 'run');
+  try {
+    program = PanelScript.compile(source.value);
+    runtime = PanelScript.start(program);
+    canvas.classList.toggle('design', mode === 'design');
+    renderApp(canvas, program, runtime, mode === 'design' ? decorate : undefined);
+    report(mode === 'design' ? 'Select a component to edit it. Drag components to reorder them.' : 'App running. Select Design to edit the canvas.');
+  } catch (error) {
+    program = undefined;
+    canvas.replaceChildren(element('p', 'Fix the source error to update the canvas.'));
+    report(error.message, true);
+  }
+  for (const button of el('palette').querySelectorAll('button')) button.disabled = !program || mode === 'run';
+  el('export').disabled = !program;
+  showInspector();
+}
+
+function commit(text, selection = selected) {
+  try { PanelScript.compile(text); }
+  catch (error) { report(error.message, true); return; }
+  source.value = text;
+  selected = selection;
+  sync();
+}
+
+function move(from, to) {
+  if (from === to || to < 0 || to >= program.widgets.length) return;
+  const lines = source.value.split('\n');
+  const reordered = program.widgets.map(widget => lines[widget.line]);
+  const [moved] = reordered.splice(from, 1);
+  reordered.splice(to, 0, moved);
+  program.widgets.forEach((widget, index) => { lines[widget.line] = reordered[index]; });
+  commit(lines.join('\n'), program.widgets[from].id);
+}
+
+function showInspector() {
+  inspector.replaceChildren();
+  if (mode !== 'design' || !program) return;
+  const widget = program.widgets.find(item => item.id === selected);
+  if (!widget) {
+    inspector.append(element('small', 'Select a component on the canvas or add one from the toolbar.'));
+    return;
+  }
+  const form = element('form');
+  form.style.display = 'grid';
+  form.style.gap = '10px';
+  function field(label, value) {
+    const row = element('label', label), input = element('input');
+    input.value = value;
+    row.append(input);
+    form.append(row);
+    return input;
+  }
+  const id = field('Component ID', widget.id);
+  const year = widget.year ? field('Year state', widget.year) : null;
+  const manufacturer = widget.manufacturer ? field('Manufacturer state', widget.manufacturer) : null;
+  const label = widget.kind === 'input' ? field('Label', widget.label) : null;
+  const expression = widget.expr ? field('Text expression', widget.raw.replace(widget.handler ? /\s*->\s*\w+$/ : /$^/, '')) : null;
+  const target = widget.target ? field('State variable', widget.target) : null;
+  const handler = widget.handler ? field('Click action', widget.handler) : null;
+  const apply = element('button', 'Apply changes');
+  apply.type = 'submit';
+  form.append(apply);
+  form.onsubmit = event => {
+    event.preventDefault();
+    const newId = id.value.trim();
+    if (!/^[A-Za-z_]\w*$/.test(newId)) { report('Enter a valid component ID.', true); return; }
+    if ([expression, target, handler].some(input => input && /[\r\n]/.test(input.value))) {
+      report('Component properties must fit on one line.', true); return;
+    }
+    const parts = [widget.kind, newId];
+    if (year) parts.push(year.value.trim(), manufacturer.value.trim());
+    if (label) parts.push(JSON.stringify(label.value), '=>', target.value.trim());
+    if (expression) parts.push(expression.value.trim());
+    if (handler) parts.push('->', handler.value.trim());
+    const lines = source.value.split('\n');
+    lines[widget.line] = parts.join(' ');
+    commit(lines.join('\n'), newId);
+  };
+  const actions = element('div');
+  actions.className = 'tools';
+  const index = program.widgets.indexOf(widget);
+  for (const [caption, direction] of [['Move up', -1], ['Move down', 1]]) {
+    const button = element('button', caption);
+    button.disabled = !program.widgets[index + direction];
+    button.onclick = () => move(index, index + direction);
+    actions.append(button);
+  }
+  const remove = element('button', 'Remove');
+  remove.onclick = () => {
+    const lines = source.value.split('\n');
+    lines.splice(widget.line, 1);
+    selected = undefined;
+    commit(lines.join('\n'));
+  };
+  actions.append(remove);
+  if (expression) inspector.append(element('small', 'Use double quotes for literal text. State names can be used directly.'));
+  inspector.append(form, actions);
+}
+
+function nextName(prefix, exists) {
+  let number = 1;
+  while (exists(prefix + number)) number++;
+  return prefix + number;
+}
+
+for (const button of el('palette').querySelectorAll('button')) {
+  button.onclick = () => {
+    const kind = button.dataset.add;
+    const id = nextName(kind, candidate => program.widgets.some(widget => widget.id === candidate));
+    let addition = kind + ' ' + id;
+    if (kind === 'input') {
+      const target = nextName('field', candidate => program.state.has(candidate));
+      addition = 'state ' + target + ' = ""\n' + addition + ' "New input" => ' + target;
+    } else if (kind === 'button') {
+      const target = nextName('clicks', candidate => program.state.has(candidate));
+      const action = nextName('increment', candidate => program.actions.has(candidate));
+      const result = nextName('clickTotal', candidate => program.widgets.some(widget => widget.id === candidate));
+      addition = 'state ' + target + ' = 0\n' + addition + ' "Click me" -> ' + action
+        + '\ntext ' + result + ' "Clicks: " + ' + target
+        + '\n\naction ' + action + '\n  set ' + target + ' = ' + target + ' + 1\nend';
+    } else if (kind !== 'divider') addition += ' "New ' + kind + '"';
+    commit(source.value.trimEnd() + '\n\n' + addition + '\n', id);
+  };
+}
+
+function download(filename, content, type) {
+  const url = URL.createObjectURL(new Blob([content], {type}));
+  const anchor = element('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function slug(title) { return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app'; }
+
+el('save').onclick = () => download(slug(program?.title ?? 'project') + '.panel', source.value, 'text/plain');
+el('open').onclick = () => el('file').click();
+el('file').onchange = async () => {
+  const file = el('file').files[0];
+  el('file').value = '';
+  if (!file) return;
+  try { source.value = await file.text(); selected = undefined; sync(); }
+  catch (error) { report(error.message, true); }
+};
+el('export').onclick = () => {
+  const css = document.querySelector('style').textContent;
+  const engine = el('language').textContent;
+  const serialized = JSON.stringify(source.value).replace(/</g, '\\u003c');
+  const html = '<!doctype html><html lang="en"><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width, initial-scale=1"><title>PanelScript app</title>'
+    + '<style>' + css + '</style><main id="workspace"><article id="canvas"></article></main><script>'
+    + engine + '\n' + renderChecklist.toString() + '\n' + element.toString() + '\n' + renderApp.toString()
+    + '\nconst program = PanelScript.compile(' + serialized + '); document.title = program.title;'
+    + '\nrenderApp(document.getElementById("canvas"), program, PanelScript.start(program));<'+ '/script></html>';
+  download(slug(program.title) + '.html', html, 'text/html');
+};
+
+el('formatExample').onclick = () => {
+  if (source.value === example || confirm('Replace the current source with the Team Card Checklist example?')) {
+    source.value = example;
+    selected = undefined;
+    sync();
+  }
+};
+el('run').onclick = () => { mode = 'run'; update(); };
+el('design').onclick = () => { mode = 'design'; update(); };
+source.addEventListener('input', sync);
+try { source.value = localStorage.getItem(storageKey) ?? example; } catch { source.value = example; }
+update();
+</script>
+</body>
+</html>

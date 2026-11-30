@@ -1,0 +1,6 @@
+app "Team Card Checklist"
+state year = ""
+state manufacturer = ""
+input releaseYear "Year" => year
+input maker "Manufacturer" => manufacturer
+checklist collection year manufacturer
