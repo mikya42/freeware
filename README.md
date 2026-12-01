@@ -29,3 +29,9 @@ A PanelScript app for grouping trading cards by team and checking off the cards 
 A PanelScript game for one player against the computer or two people sharing a device. Guess the Thinker’s secret number from 1 to 10. A match scores for the Guesser, a miss scores for the Thinker, and the first to 10 points wins.
 
 [Game guide and download](./Guess-A-Number/README.md)
+
+## Cascade Blocks
+
+An original PanelScript falling-block game with keyboard and on-screen controls. Fill rows to clear them and score points. The pieces fall faster every six cleared rows.
+
+[Game guide and download](./Cascade-Blocks/README.md)
