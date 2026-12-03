@@ -6,6 +6,8 @@ Freeware BMP image viewer created by Michael Mangine, 2026.
 
 Mount the ISO in Pi486 or another Windows 95 virtual machine and run `BMPVIEW.EXE` from the virtual CD-ROM. Use **File → Open** to open a BMP. The **View** menu offers zoom, fit to window, and actual size. Use **Help → About BMP Viewer** to see the author credit.
 
+![Windows 95 BMP Viewer displaying a forest bitmap](./screenshots/windows-95-bmp-viewer.webp)
+
 ## PanelScript Studio
 
 PanelScript is an event-driven programming language for interactive browser apps. Its offline WYSIWYG editor keeps the visual canvas and source in sync and exports standalone HTML apps.
@@ -63,6 +65,7 @@ An original PanelScript paddle game with a computer opponent and local two-playe
 
 ## Screenshots
 
+- [Windows 95 BMP Viewer screenshot](./screenshots/windows-95-bmp-viewer.webp)
 - [PanelDesk 1.3 screenshot](./PanelDesk/screenshot.png)
 - [PanelScript Studio screenshot](./PanelScript/screenshot.png)
 - [Cascade Blocks screenshot](./Cascade-Blocks/screenshot.png)
