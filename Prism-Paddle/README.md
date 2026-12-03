@@ -1,5 +1,7 @@
 # Prism Paddle
 
+![Prism Paddle screenshot](./screenshot.png)
+
 [Download Prism-Paddle.zip](./Prism-Paddle.zip?raw=true)
 
 Unzip the download, open **Play-Prism-Paddle.html** in your browser, and click **Launch**. The game works offline.

@@ -1,5 +1,7 @@
 # PanelDesk 1.3
 
+![PanelDesk 1.3 screenshot](./screenshot.png)
+
 [Download PanelDesk-1.3.zip](./PanelDesk-1.3.zip?raw=true)
 
 Unzip and open **Open-PanelDesk.html** in your browser. In **Files**, import a `.panel` project and click **Run**. Programs open maximized. Use **Full screen** to fill the display and **Esc** to return.

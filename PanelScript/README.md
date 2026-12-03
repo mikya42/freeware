@@ -1,5 +1,7 @@
 # PanelScript Studio 0.1
 
+![PanelScript Studio screenshot](./screenshot.png)
+
 PanelScript is a small, event-driven language for building interactive browser apps. Its Studio combines editable source with a WYSIWYG canvas.
 
 [Download the standalone editor](./PanelScript-Studio.html?raw=true) or open the [Scoreboard example source](./Scoreboard.panel).

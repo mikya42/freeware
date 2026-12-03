@@ -1,5 +1,7 @@
 # Guess A Number Between One And Ten
 
+![Guess A Number screenshot](./screenshot.png)
+
 [Download Guess-A-Number.zip](./Guess-A-Number.zip?raw=true)
 
 Unzip the download and open **Guess-A-Number.html** in your browser. The game works offline. Choose **One player** to guess against the computer or **Two players** to pass one device between two people.

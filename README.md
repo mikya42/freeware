@@ -60,3 +60,14 @@ An original PanelScript arcade shooter with four drone waves and keyboard and on
 An original PanelScript paddle game with a computer opponent and local two-player mode.
 
 [Game guide and download](./Neon-Rally/README.md)
+
+## Screenshots
+
+- [PanelDesk 1.3 screenshot](./PanelDesk/screenshot.png)
+- [PanelScript Studio screenshot](./PanelScript/screenshot.png)
+- [Cascade Blocks screenshot](./Cascade-Blocks/screenshot.png)
+- [Guess A Number screenshot](./Guess-A-Number/screenshot.png)
+- [Neon Rally screenshot](./Neon-Rally/screenshot.png)
+- [Prism Paddle screenshot](./Prism-Paddle/screenshot.png)
+- [Relay Defense screenshot](./Relay-Defense/screenshot.png)
+- [Team Card Checklist screenshot](./Team-Card-Checklist/screenshot.png)

@@ -1,5 +1,7 @@
 # Neon Rally
 
+![Neon Rally screenshot](./screenshot.png)
+
 [Download Neon-Rally.zip](./Neon-Rally.zip?raw=true)
 
 Unzip and open **Play-Neon-Rally.html** in your browser. Play against the computer or share a keyboard. The first side to seven points wins.

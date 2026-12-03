@@ -1,5 +1,7 @@
 # Relay Defense
 
+![Relay Defense screenshot](./screenshot.png)
+
 [Download Relay-Defense.zip](./Relay-Defense.zip?raw=true)
 
 Unzip and open **Play-Relay-Defense.html** in your browser. Click **Start wave** and defend the relay against four waves. Orange drones take two hits and your shield has three charges.

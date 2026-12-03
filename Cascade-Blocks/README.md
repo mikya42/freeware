@@ -1,5 +1,7 @@
 # Cascade Blocks
 
+![Cascade Blocks screenshot](./screenshot.png)
+
 [Download Cascade-Blocks.zip](./Cascade-Blocks.zip?raw=true)
 
 Unzip the download and open **Play-Cascade-Blocks.html** in your browser. Click **Start / Restart** to play offline.

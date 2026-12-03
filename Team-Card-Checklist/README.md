@@ -1,5 +1,7 @@
 # Team Card Checklist
 
+![Team Card Checklist screenshot](./screenshot.png)
+
 [Download Team-Card-Checklist.zip](./Team-Card-Checklist.zip?raw=true)
 
 ## 1987 Topps Baseball
