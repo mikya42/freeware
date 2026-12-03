@@ -81,12 +81,14 @@ small,#status{color:var(--muted)}
 .pd-window:fullscreen{inset:0!important;width:100%;height:100%;max-height:none!important;border:0;border-radius:0}
 .pd-window[data-maximized=true] .pd-windowbar,.pd-window:fullscreen .pd-windowbar{cursor:default}
 #canvas.pd-app-canvas{min-height:100dvh;max-width:none;margin:0;border-radius:0}
-#canvas.pd-app-canvas:has(.prism,.cascade)>h1{display:none}
-#canvas.pd-app-canvas:has(.prism,.cascade)>.widget{margin:0;padding:0}
-.pd-app-canvas .prism,.pd-app-canvas .cascade{width:fit-content;max-width:100%;margin:auto}
+#canvas.pd-app-canvas:has(.prism,.cascade,.relay,.rally)>h1{display:none}
+#canvas.pd-app-canvas:has(.prism,.cascade,.relay,.rally)>.widget{margin:0;padding:0}
+.pd-app-canvas :is(.prism,.cascade,.relay,.rally){width:fit-content;max-width:100%;margin:auto}
 .pd-app-canvas .prism canvas{width:min(100%,640px,max(112px,calc((100dvh - 165px) * 1.3333)));margin:auto}
 .pd-app-canvas .cascade-table{grid-template-columns:minmax(0,min(260px,max(72px,calc((100dvh - 170px) / 2)))) minmax(55px,80px)}
 .pd-window:fullscreen .pd-windowbar button[aria-label^="Minimize"],.pd-window:fullscreen .pd-windowbar button[data-window-resize]{display:none}
+.pd-app-canvas .relay canvas{width:min(100%,680px,max(115px,calc((100dvh - 200px) * 1.419)));margin:auto}
+.pd-app-canvas .rally canvas{width:min(100%,720px,max(115px,calc((100dvh - 170px) * 1.6)));margin:auto}
 .number-game{display:grid;gap:14px}
 .number-game [hidden]{display:none}
 .number-modes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -119,6 +121,16 @@ small,#status{color:var(--muted)}
 .prism p{font-size:.82rem;min-height:1.2em}
 .prism-controls{display:flex;flex-wrap:wrap;gap:6px}
 #canvas .prism-controls button{background:#373f68;padding:6px 8px}
+ .relay{display:grid;gap:10px;background:#202642;color:#f8f4ff;border-radius:12px;padding:12px}
+.relay canvas{width:100%;height:auto;display:block;border-radius:6px;touch-action:none}
+.relay p{font-size:.82rem;min-height:1.2em}
+.relay-actions{display:flex;flex-wrap:wrap;gap:6px}
+#canvas .relay-actions button{background:#373f68;padding:6px 8px}
+ .rally{display:grid;gap:10px;background:#202642;color:#f8f4ff;border-radius:12px;padding:12px}
+.rally canvas{width:100%;height:auto;display:block;border-radius:6px;touch-action:none}
+.rally p{font-size:.82rem;min-height:1.2em}
+.rally-actions{display:flex;flex-wrap:wrap;gap:6px}
+#canvas .rally-actions button{background:#373f68;padding:6px 8px}
 .pd-app-canvas{padding:12px!important;box-shadow:none!important}
 .pd-app-canvas .number-scoreboard{color:#152538}
 </style>
@@ -154,7 +166,7 @@ small,#status{color:var(--muted)}
 /* PanelScript interpreter. This file also works as a Node module. */
 const PanelScript = (() => {
   const name = '[A-Za-z_][A-Za-z_0-9]*';
-  const widgets = ['heading', 'text', 'input', 'button', 'divider', 'checklist', 'desktop', 'fallingblocks', 'brickbreaker', 'numbergame'];
+  const widgets = ['heading', 'text', 'input', 'button', 'divider', 'checklist', 'desktop', 'fallingblocks', 'brickbreaker', 'numbergame', 'relayshooter', 'rally'];
   const rank = {'==': 1, '!=': 1, '<': 2, '>': 2, '<=': 2, '>=': 2, '+': 3, '-': 3, '*': 4, '/': 4, '%': 4};
 
   function expression(source) {
@@ -238,7 +250,7 @@ const PanelScript = (() => {
             if (!handler) throw Error('Expected label expression -> actionName');
             widget.expr = expression(handler[1]);
             widget.handler = handler[2];
-          } else if (!['divider', 'desktop', 'fallingblocks', 'brickbreaker', 'numbergame'].includes(kind)) widget.expr = expression(tail);
+          } else if (!['divider', 'desktop', 'fallingblocks', 'brickbreaker', 'numbergame', 'relayshooter', 'rally'].includes(kind)) widget.expr = expression(tail);
           else if (tail) throw Error(kind + ' only accepts an ID');
           program.widgets.push(widget);
         } else throw Error('Unknown declaration: ' + value.split(/\s+/, 1)[0]);
@@ -705,6 +717,413 @@ function brickBreaker(design) {
         accumulated -= 8;
       }
       draw();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  return root;
+}
+
+function relayShooter(design) {
+  const width = 440, height = 310, shipY = 282, waveCount = 4;
+  const formations = [
+    ['..111..','.11111.','11...11'],
+    ['1.....1','.11211.','1122211'],
+    ['222.222','.11111.','..222..','11...11'],
+    ['2.222.2','.22222.','222.222','.11.11.']
+  ];
+  const root = element('section'), canvas = element('canvas'), stats = element('p');
+  const status = element('p'), toolbar = element('div'), controls = element('div');
+  root.className = 'relay';
+  toolbar.className = controls.className = 'relay-actions';
+  status.setAttribute('role','status');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.tabIndex = design ? -1 : 0;
+  canvas.setAttribute('aria-label','Relay Defense playfield');
+  root.append(stats,canvas,status,toolbar,controls);
+  const ctx = canvas.getContext('2d');
+  const keys = new Set(), held = new Map();
+  let phase, stage, score, shield, ship, enemies, shots, bolts, velocity, fireDelay, enemyDelay, grace, initialEnemies;
+  let previous = null, elapsed = 0;
+
+  function button(parent, label, action) {
+    const node = element('button',label);
+    node.type = 'button';
+    node.disabled = design;
+    node.onclick = action;
+    parent.append(node);
+    return node;
+  }
+
+  function clearInput() {
+    keys.clear();
+    held.clear();
+  }
+
+  function prepareWave() {
+    ship = width / 2;
+    enemies = formations[stage].flatMap((row,y) => [...row].flatMap((hp,x) =>
+      hp === '.' ? [] : [{x:94+x*42,y:52+y*30,hp:Number(hp)}]));
+    initialEnemies = enemies.length;
+    shots = [];
+    bolts = [];
+    velocity = stage % 2 ? -1 : 1;
+    phase = 'ready';
+    fireDelay = grace = 0;
+    enemyDelay = 0.8;
+    clearInput();
+  }
+
+  function reset() {
+    stage = score = 0;
+    shield = 3;
+    prepareWave();
+    draw();
+  }
+
+  function start() {
+    if (phase !== 'ready') return;
+    phase = 'playing';
+    previous = null;
+    elapsed = 0;
+    canvas.focus();
+    draw();
+  }
+
+  function togglePause() {
+    if (phase !== 'playing' && phase !== 'paused') return;
+    phase = phase === 'paused' ? 'playing' : 'paused';
+    previous = null;
+    clearInput();
+    canvas.focus();
+    draw();
+  }
+
+  const startButton = button(toolbar,'Start wave',start);
+  const pauseButton = button(toolbar,'Pause',togglePause);
+  button(toolbar,'Restart',() => { reset(); canvas.focus(); });
+  function pressed(key) { return keys.has(key) || [...held.values()].includes(key); }
+
+  function fire() {
+    if (fireDelay > 0) return;
+    shots.push({x:ship,y:shipY-13});
+    fireDelay = .2;
+  }
+
+  for (const [label,key] of [['Left','ArrowLeft'],['Right','ArrowRight'],['Fire',' ']]) {
+    const control = button(controls,label,() => {
+      if (phase !== 'playing') return;
+      if (key === ' ') fire();
+      else move(key === 'ArrowLeft' ? -13 : 13);
+      canvas.focus();
+      draw();
+    });
+    control.addEventListener('pointerdown', event => {
+      if (phase !== 'playing' || event.button !== 0) return;
+      control.setPointerCapture(event.pointerId);
+      held.set(event.pointerId,key);
+    });
+    control.addEventListener('lostpointercapture', event => held.delete(event.pointerId));
+  }
+
+  function move(dx) {
+    ship = Math.max(17,Math.min(width-17,ship+dx));
+  }
+
+  function step(dt) {
+    if (phase !== 'playing') return;
+    move((Number(pressed('ArrowRight'))-Number(pressed('ArrowLeft')))*280*dt);
+    fireDelay -= dt;
+    grace -= dt;
+    if (pressed(' ')) fire();
+    const speed = 34 + stage*10 + (1-enemies.length/initialEnemies)*34;
+    const dx = velocity * speed * dt;
+    if (enemies.some(enemy => enemy.x+dx < 25 || enemy.x+dx > width-25)) {
+      velocity *= -1;
+      for (const enemy of enemies) enemy.y += 13;
+    } else {
+      for (const enemy of enemies) enemy.x += dx;
+    }
+    enemyDelay -= dt;
+    if (enemyDelay <= 0) {
+      const targetX = ship + (Math.random()-.5)*175;
+      const attacker = enemies.reduce((best, enemy) =>
+        Math.abs(enemy.x-targetX) - enemy.y*.35 < Math.abs(best.x-targetX) - best.y*.35 ? enemy : best);
+      bolts.push({x:attacker.x,y:attacker.y+12});
+      enemyDelay = .91-stage*.12;
+    }
+    shots = shots.filter(shot => {
+      shot.y -= 420*dt;
+      const index = enemies.findIndex(enemy => Math.abs(shot.x-enemy.x) < 14 && Math.abs(shot.y-enemy.y) < 12);
+      if (index < 0) return shot.y > -10;
+      enemies[index].hp--;
+      if (!enemies[index].hp) {
+        enemies.splice(index,1);
+        score += 50;
+      } else score += 10;
+      return false;
+    });
+    bolts = bolts.filter(bolt => {
+      bolt.y += (152 + stage*22)*dt;
+      if (Math.abs(bolt.x-ship) <= 15 && Math.abs(bolt.y-shipY) <= 10) {
+        if (grace <= 0) { shield--; grace = 1; }
+        return false;
+      }
+      return bolt.y < height+10;
+    });
+    if (!shield || enemies.some(enemy => enemy.y+12 >= shipY-10)) {
+      phase = 'lost';
+      clearInput();
+    } else if (!enemies.length) {
+      score += 150;
+      stage++;
+      if (stage === waveCount) { phase = 'won'; clearInput(); }
+      else prepareWave();
+    }
+  }
+
+  function polygon(color, points) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (const point of points.slice(1)) ctx.lineTo(...point);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function draw() {
+    ctx.fillStyle = '#10172d';
+    ctx.fillRect(0,0,width,height);
+    ctx.fillStyle = '#536485';
+    for (let i=0;i<48;i++) ctx.fillRect((i*103+43)%width,(i*69+11)%height,i%5===0?2:1,1);
+    ctx.fillStyle = '#263755';
+    ctx.fillRect(0,shipY+15,width,2);
+    for (const {x,y,hp} of enemies) {
+      polygon(hp===2?'#ffac70':'#aa9cfa',[[x,y-11],[x+14,y-2],[x+8,y+9],[x-8,y+9],[x-14,y-2]]);
+      ctx.fillStyle = '#242542';
+      ctx.fillRect(x-4,y-4,8,4);
+    }
+    if (phase !== 'lost' && (grace <= 0 || Math.floor(grace*12)%2===0)) {
+      polygon('#7aead8',[[ship,shipY-12],[ship+16,shipY+8],[ship,shipY+3],[ship-16,shipY+8]]);
+    }
+    ctx.fillStyle = '#a9fbee';
+    for (const {x,y} of shots) ctx.fillRect(x-1,y-5,3,10);
+    ctx.fillStyle = '#ff967e';
+    for (const {x,y} of bolts) ctx.fillRect(x-2,y-4,4,8);
+    const summary = 'Score '+score+'  ·  Shield '+shield+'  ·  Wave '+Math.min(stage+1,waveCount)+'/'+waveCount;
+    if(stats.textContent !== summary) stats.textContent = summary;
+    const message = {ready:'Press Start wave',paused:'Paused',lost:'Relay lost. Press Restart.',won:'All four waves cleared!'}[phase] ?? '';
+    if(status.textContent !== message) status.textContent = message;
+    startButton.disabled = design || phase !== 'ready';
+    pauseButton.disabled = design || !['playing','paused'].includes(phase);
+    pauseButton.textContent = phase === 'paused' ? 'Resume' : 'Pause';
+    for (const button of controls.children) button.disabled = design || phase !== 'playing';
+  }
+
+  reset();
+  if (!design) {
+    root.append(element('p','← → Move · Space Fire · P Pause'));
+    canvas.addEventListener('keydown', event => {
+      if (['ArrowLeft','ArrowRight',' '].includes(event.key)) {
+        event.preventDefault();
+        if (event.key===' ' && phase==='ready' && !event.repeat) start();
+        else keys.add(event.key);
+      } else if (!event.repeat && event.key.toLowerCase()==='p') togglePause();
+    });
+    canvas.addEventListener('keyup',event=>keys.delete(event.key));
+    canvas.addEventListener('blur',()=>keys.clear());
+    function frame(now) {
+      if (!root.isConnected) return;
+      if (document.hidden && phase==='playing') { phase='paused'; clearInput(); draw(); }
+      if (phase==='playing') {
+        if (previous!==null) elapsed += Math.min(50,now-previous);
+        while(elapsed>=8 && phase==='playing'){ step(.008); elapsed-=8; }
+        draw();
+      }
+      previous=now;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  return root;
+}
+
+function renderRally(design) {
+  const width = 480, height = 300, edge = 22, paddleWidth = 10, halfPaddle = 31, radius = 5;
+  const root = element('section'), court = element('canvas'), stats = element('p');
+  const status = element('p'), toolbar = element('div'), help = element('p');
+  root.className = 'rally';
+  toolbar.className = 'rally-actions';
+  status.setAttribute('role', 'status');
+  court.width = width;
+  court.height = height;
+  court.tabIndex = design ? -1 : 0;
+  court.setAttribute('aria-label', 'Neon Rally court');
+  root.append(stats, court, status, toolbar, help);
+  const ctx = court.getContext('2d'), keys = new Set();
+  const positions = [height/2,height/2], scores = [0,0];
+  let ball, phase, solo = true, serveDirection, previous, elapsed, target = null;
+
+  function addButton(label, action) {
+    const button = element('button',label);
+    button.type = 'button';
+    button.disabled = design;
+    button.onclick = action;
+    toolbar.append(button);
+    return button;
+  }
+
+  function clearInput() { keys.clear(); target = null; }
+
+  function prepareServe(direction) {
+    phase = 'ready';
+    ball = {x:width/2,y:height/2,vx:205*direction,vy:(scores[0]+scores[1])%2 ? 75 : -75};
+    serveDirection = direction;
+    clearInput();
+  }
+
+  function reset(computer) {
+    solo = computer;
+    scores.fill(0);
+    positions.fill(height/2);
+    prepareServe(1);
+    draw();
+  }
+
+  function serve() {
+    if (phase !== 'ready') return;
+    phase = 'playing';
+    elapsed = 0;
+    previous = null;
+    court.focus();
+    draw();
+  }
+
+  function pause() {
+    if (phase !== 'playing' && phase !== 'paused') return;
+    phase = phase === 'paused' ? 'playing' : 'paused';
+    clearInput();
+    previous = null;
+    court.focus();
+    draw();
+  }
+
+  const one = addButton('Vs. computer', () => { reset(true); court.focus(); });
+  const two = addButton('Two players', () => { reset(false); court.focus(); });
+  const start = addButton('Serve', serve);
+  const stop = addButton('Pause', pause);
+  addButton('Restart', () => { reset(solo); court.focus(); });
+
+  const clamp = (value, low, high) => Math.max(low,Math.min(high,value));
+  function move(index, amount) {
+    positions[index] = clamp(positions[index]+amount,halfPaddle,height-halfPaddle);
+  }
+
+  function step(dt) {
+    if (phase !== 'playing') return;
+    const left = Number(keys.has('s') || (solo && keys.has('arrowdown'))) -
+      Number(keys.has('w') || (solo && keys.has('arrowup')));
+    const right = Number(keys.has('arrowdown'))-Number(keys.has('arrowup'));
+    if (left) move(0,left*310*dt);
+    else if (solo && target !== null) move(0,clamp(target-positions[0],-370*dt,370*dt));
+    if (solo) {
+      const aim = ball.vx > 0 ? ball.y + Math.sin(ball.x/42)*19 : height/2;
+      move(1,clamp(aim-positions[1],-160*dt,160*dt));
+    } else move(1,right*310*dt);
+
+    const oldX = ball.x;
+    ball.x += ball.vx*dt;
+    ball.y += ball.vy*dt;
+    if (ball.y < radius || ball.y > height-radius) {
+      ball.y = clamp(ball.y,radius,height-radius);
+      ball.vy *= -1;
+    }
+    const side = ball.vx < 0 ? 0 : 1;
+    const face = side === 0 ? edge+paddleWidth+radius : width-edge-paddleWidth-radius;
+    const crossed = side === 0 ? oldX >= face && ball.x <= face : oldX <= face && ball.x >= face;
+    const impact = (ball.y-positions[side])/(halfPaddle+radius);
+    if (crossed && Math.abs(impact) <= 1) {
+      const angle = impact*1.05;
+      const speed = Math.min(590,Math.hypot(ball.vx,ball.vy)+23);
+      ball.x = face;
+      ball.vx = (side === 0 ? 1 : -1)*speed*Math.cos(angle);
+      ball.vy = speed*Math.sin(angle);
+    }
+    if (ball.x < -radius || ball.x > width+radius) {
+      const scorer = ball.x < 0 ? 1 : 0;
+      scores[scorer]++;
+      if (scores[scorer] === 7) { phase = 'won'; clearInput(); }
+      else prepareServe(scorer === 0 ? 1 : -1);
+    }
+  }
+
+  function draw() {
+    ctx.fillStyle = '#111226';
+    ctx.fillRect(0,0,width,height);
+    for (let i=0;i<7;i++) {
+      ctx.fillStyle = i%2 ? '#171a32' : '#14172c';
+      ctx.fillRect(0,i*height/7,width,height/7);
+    }
+    ctx.fillStyle = '#465076';
+    for(let y=10;y<height;y+=18) ctx.fillRect(width/2-1,y,2,8);
+    for (let i=0;i<2;i++) {
+      const x = i===0 ? edge : width-edge-paddleWidth;
+      ctx.fillStyle = i===0 ? '#73e8d4' : '#fcb5f5';
+      ctx.fillRect(x,positions[i]-halfPaddle,paddleWidth,halfPaddle*2);
+    }
+    if (phase!=='won') {
+      ctx.beginPath();
+      ctx.arc(ball.x,ball.y,radius,0,Math.PI*2);
+      ctx.fillStyle = '#fff2bf';
+      ctx.fill();
+    }
+    const summary = (solo?'You':'Left')+' '+scores[0]+'  ·  '+(solo?'Computer':'Right')+' '+scores[1];
+    if(stats.textContent!==summary) stats.textContent=summary;
+    const winner = scores[0]===7 ? (solo?'You win!':'Left player wins!') : (solo?'Computer wins!':'Right player wins!');
+    const message = {ready:(serveDirection===1?'Serve toward right':'Serve toward left'),paused:'Paused',won:winner}[phase] ?? '';
+    if(status.textContent!==message) status.textContent=message;
+    start.disabled = design || phase!=='ready';
+    stop.disabled = design || !['playing','paused'].includes(phase);
+    stop.textContent = phase==='paused'?'Resume':'Pause';
+    one.setAttribute('aria-pressed',String(solo));
+    two.setAttribute('aria-pressed',String(!solo));
+    const instructions = solo ? 'Move with ↑ / ↓, W / S, or drag on the court. Space serves. P pauses.' :
+      'Left uses W / S. Right uses ↑ / ↓. Space serves. P pauses.';
+    if (help.textContent !== instructions) help.textContent = instructions;
+  }
+
+  reset(true);
+  if (!design) {
+    court.addEventListener('keydown', event => {
+      const key=event.key.toLowerCase();
+      if (['arrowup','arrowdown','w','s',' ','p'].includes(key)) event.preventDefault();
+      if(key===' ' && !event.repeat) serve();
+      else if(key==='p' && !event.repeat) pause();
+      else if(['arrowup','arrowdown','w','s'].includes(key)) { keys.add(key); target=null; }
+    });
+    court.addEventListener('keyup',event=>keys.delete(event.key.toLowerCase()));
+    court.addEventListener('blur',clearInput);
+    function aim(event) {
+      if(!solo || phase!=='playing') return;
+      const rect=court.getBoundingClientRect();
+      target=(event.clientY-rect.top)/rect.height*height;
+    }
+    court.addEventListener('pointermove',aim);
+    court.addEventListener('pointerdown',event=>{
+      court.focus();
+      if(solo) court.setPointerCapture(event.pointerId);
+      aim(event);
+    });
+    function frame(now) {
+      if(!root.isConnected) return;
+      if(document.hidden && phase==='playing') { phase='paused'; clearInput(); draw(); }
+      if(phase==='playing') {
+        if(previous!==null) elapsed+=Math.min(48,now-previous);
+        while(elapsed>=8 && phase==='playing') { step(.008); elapsed-=8; }
+        draw();
+      }
+      previous=now;
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -1480,6 +1899,8 @@ function renderApp(parent, compiled, engine, decorate) {
     let control;
     if (kind === 'fallingblocks') control = fallingBlocks(Boolean(decorate));
     else if (kind === 'brickbreaker') control = brickBreaker(Boolean(decorate));
+    else if (kind === 'relayshooter') control = relayShooter(Boolean(decorate));
+    else if (kind === 'rally') control = renderRally(Boolean(decorate));
     else if (kind === 'numbergame' || kind === 'checklist') {
       control = element('section');
       if (decorate) control.textContent = kind === 'numbergame' ? 'Number game' : 'Team Card Checklist';

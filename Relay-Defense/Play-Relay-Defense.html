@@ -1,0 +1,463 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PanelScript app</title><style>
+:root{font-family:system-ui,sans-serif;color:#e9eff7;background:#0e141e;--surface:#161f2c;--line:#2b3849;--muted:#a8b8cb;--accent:#79edc1}
+*{box-sizing:border-box}
+body{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 24px;border-bottom:1px solid var(--line)}
+.brand{font-size:1.2rem;font-weight:800;letter-spacing:-.04em}
+.brand span{color:var(--accent)}
+nav,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;color:inherit;background:#222f41;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button:hover{background:#32445b}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:#10271f;font-weight:750}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid #65b8ff;outline-offset:2px}
+.areas{display:grid;grid-template-columns:minmax(270px,1fr) minmax(320px,1.25fr) minmax(210px,.65fr);gap:12px;padding:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h2{font-size:.88rem;margin:0}
+#source{width:100%;height:64vh;min-height:360px;display:block;resize:vertical;border:0;background:transparent;color:#d5fce8;padding:16px;font:14px/1.65 ui-monospace,monospace;tab-size:2}
+#workspace{min-height:64vh;background:#101823;padding:28px 18px;border-radius:0 0 12px 12px}
+#canvas{max-width:520px;margin:auto;border-radius:16px;background:#f8fafc;color:#152538;padding:24px;box-shadow:0 12px 36px #0005;overflow-wrap:anywhere}
+#canvas h1{margin:0 0 20px;font-size:1.65rem;letter-spacing:-.05em}
+#canvas h2,#canvas p{margin:0}
+#canvas button{background:#173f38;color:#fff;border:0;font-weight:650}
+#canvas input{width:100%;padding:9px;margin-top:6px;background:white;color:#152538;border:1px solid #a4b2c1;border-radius:7px}
+.widget{margin-top:8px;padding:8px;border:2px solid transparent;border-radius:8px}
+.design .widget{cursor:grab}
+.design .widget>*{pointer-events:none}
+.design .widget:hover,.design .selected{border-color:#187951}
+.design .drag-target{border-color:#227bcc;background:#deefff}
+#inspector{padding:15px;display:grid;gap:12px}
+#inspector label{display:grid;gap:5px;font-size:.85rem}
+#inspector input{width:100%;color:inherit;background:#101823;border:1px solid var(--line);border-radius:6px;padding:8px}
+small,#status{color:var(--muted)}
+#status{min-height:2.8em;padding:0 18px;margin:0;overflow-wrap:anywhere}
+#status.error{color:#ffaaa9}
+@media(max-width:950px){.areas{grid-template-columns:1fr 1fr}.inspect{grid-column:1/-1}}
+@media(max-width:650px){.areas{grid-template-columns:1fr}#source{height:360px}#workspace{min-height:340px}}
+
+ .relay{display:grid;gap:10px;background:#202642;color:#f8f4ff;border-radius:12px;padding:12px}
+.relay canvas{width:100%;height:auto;display:block;border-radius:6px;touch-action:none}
+.relay p{font-size:.82rem;min-height:1.2em}
+.relay-actions{display:flex;flex-wrap:wrap;gap:6px}
+#canvas .relay-actions button{background:#373f68;padding:6px 8px}
+</style><main id="workspace"><article id="canvas"></article></main><script>
+/* PanelScript interpreter. This file also works as a Node module. */
+const PanelScript = (() => {
+  const name = '[A-Za-z_][A-Za-z_0-9]*';
+  const widgets = ['heading', 'text', 'input', 'button', 'divider', 'relayshooter'];
+  const rank = {'==': 1, '!=': 1, '<': 2, '>': 2, '<=': 2, '>=': 2, '+': 3, '-': 3, '*': 4, '/': 4, '%': 4};
+
+  function expression(source) {
+    const tokens = [];
+    const lexer = /\s+|"(?:[^"\\]|\\.)*"|\d+(?:\.\d+)?|[A-Za-z_]\w*|==|!=|<=|>=|[+*/%()<>-]/y;
+    while (lexer.lastIndex < source.length) {
+      const offset = lexer.lastIndex;
+      const token = lexer.exec(source);
+      if (!token) throw Error('Unexpected character at expression column ' + (offset + 1));
+      if (token[0].trim()) tokens.push(token[0]);
+    }
+    let i = 0;
+    function read(min = 1) {
+      const token = tokens[i++];
+      let node;
+      if (token === '(') {
+        node = read();
+        if (tokens[i++] !== ')') throw Error('Expected )');
+      } else if (token === '-') node = {neg: read(5)};
+      else if (token?.startsWith('"')) node = {value: JSON.parse(token)};
+      else if (/^\d/.test(token ?? '')) node = {value: Number(token)};
+      else if (token === 'true' || token === 'false') node = {value: token === 'true'};
+      else if (/^[A-Za-z_]/.test(token ?? '')) node = {ref: token};
+      else throw Error('Expected a value');
+      while (Object.hasOwn(rank, tokens[i]) && rank[tokens[i]] >= min) {
+        const op = tokens[i++];
+        node = {left: node, op, right: read(rank[op] + 1)};
+      }
+      return node;
+    }
+    const result = read();
+    if (i !== tokens.length) throw Error('Unexpected token ' + tokens[i]);
+    return result;
+  }
+
+  function compile(source) {
+    const program = {title: 'Untitled app', state: new Map(), actions: new Map(), widgets: []};
+    const ids = new Set();
+    let action, hasTitle = false;
+    const fail = (line, message) => { throw Error('Line ' + (line + 1) + ' · ' + message); };
+    source.split(/\r?\n/).forEach((raw, line) => {
+      const value = raw.trim();
+      if (!value || value.startsWith('#')) return;
+      try {
+        let m;
+        if (action) {
+          if (value === 'end') { action = undefined; return; }
+          m = value.match(new RegExp('^set (' + name + ')\\s*=\\s*(.+)$'));
+          if (!m) throw Error('Expected set or end');
+          action.push({target: m[1], expr: expression(m[2]), line});
+        } else if ((m = value.match(/^app\s+("(?:[^"\\]|\\.)*")$/))) {
+          if (hasTitle) throw Error('App title already declared');
+          program.title = JSON.parse(m[1]);
+          hasTitle = true;
+        } else if ((m = value.match(new RegExp('^state (' + name + ')\\s*=\\s*(.+)$')))) {
+          if (program.state.has(m[1])) throw Error('Duplicate state ' + m[1]);
+          if (['true','false'].includes(m[1])) throw Error('Reserved state name ' + m[1]);
+          program.state.set(m[1], {expr: expression(m[2]), line});
+        } else if ((m = value.match(new RegExp('^action (' + name + ')$')))) {
+          if (program.actions.has(m[1])) throw Error('Duplicate action ' + m[1]);
+          action = [];
+          program.actions.set(m[1], action);
+        } else if ((m = value.match(new RegExp('^(' + widgets.join('|') + ') (' + name + ')(?:\\s+(.*))?$')))) {
+          const [, kind, id, tail = ''] = m;
+          if (ids.has(id)) throw Error('Duplicate component ID ' + id);
+          ids.add(id);
+          const widget = {kind, id, line, raw: tail};
+          if (kind === 'input') {
+            const binding = tail.match(new RegExp('^("(?:[^"\\\\]|\\\\.)*")\\s*=>\\s*(' + name + ')$'));
+            if (!binding) throw Error('Expected "Input label" => stateName');
+            widget.label = JSON.parse(binding[1]);
+            widget.target = binding[2];
+          } else if (kind === 'button') {
+            const handler = tail.match(new RegExp('^(.+)\\s*->\\s*(' + name + ')$'));
+            if (!handler) throw Error('Expected label expression -> actionName');
+            widget.expr = expression(handler[1]);
+            widget.handler = handler[2];
+          } else if (!['divider', 'relayshooter'].includes(kind)) widget.expr = expression(tail);
+          else if (tail) throw Error(kind + ' only accepts an ID');
+          program.widgets.push(widget);
+        } else throw Error('Unknown declaration');
+      } catch (error) { fail(line, error.message); }
+    });
+    if (action) throw Error('Expected end to close the last action');
+    function validate(node, scope, line) {
+      if (!node) return;
+      if (node.ref && !scope.has(node.ref)) fail(line, 'Unknown state ' + node.ref);
+      for (const child of [node.neg, node.left, node.right]) validate(child, scope, line);
+    }
+    const prior = new Set();
+    for (const [id, {expr, line}] of program.state) {
+      validate(expr, prior, line);
+      prior.add(id);
+    }
+    for (const statements of program.actions.values()) {
+      for (const {target, expr, line} of statements) {
+        if (!prior.has(target)) fail(line, 'Unknown state ' + target);
+        validate(expr, prior, line);
+      }
+    }
+    for (const {expr, target, handler, line} of program.widgets) {
+      validate(expr, prior, line);
+      if (target && !prior.has(target)) fail(line, 'Unknown state ' + target);
+      if (handler && !program.actions.has(handler)) fail(line, 'Unknown action ' + handler);
+    }
+    return program;
+  }
+
+  function evaluate(node, state) {
+    if (Object.hasOwn(node, 'value')) return node.value;
+    if (node.ref) return state.get(node.ref);
+    if (node.neg) return -Number(evaluate(node.neg, state));
+    const a = evaluate(node.left, state), b = evaluate(node.right, state);
+    switch (node.op) {
+      case '+': return typeof a === 'string' || typeof b === 'string' ? String(a) + String(b) : Number(a) + Number(b);
+      case '-': return Number(a) - Number(b);
+      case '*': return Number(a) * Number(b);
+      case '/': return Number(a) / Number(b);
+      case '%': return Number(a) % Number(b);
+      case '==': return a === b;
+      case '!=': return a !== b;
+      case '<': return a < b;
+      case '>': return a > b;
+      case '<=': return a <= b;
+      case '>=': return a >= b;
+    }
+  }
+
+  function start(program) {
+    const state = new Map();
+    for (const [id, {expr}] of program.state) state.set(id, evaluate(expr, state));
+    return {
+      state,
+      value: expr => evaluate(expr, state),
+      invoke(action) {
+        for (const {target, expr} of program.actions.get(action)) state.set(target, evaluate(expr, state));
+      }
+    };
+  }
+  return {compile, start};
+})();
+if (typeof module !== 'undefined') module.exports = PanelScript;
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function relayShooter(design) {
+  const width = 440, height = 310, shipY = 282, waveCount = 4;
+  const formations = [
+    ['..111..','.11111.','11...11'],
+    ['1.....1','.11211.','1122211'],
+    ['222.222','.11111.','..222..','11...11'],
+    ['2.222.2','.22222.','222.222','.11.11.']
+  ];
+  const root = element('section'), canvas = element('canvas'), stats = element('p');
+  const status = element('p'), toolbar = element('div'), controls = element('div');
+  root.className = 'relay';
+  toolbar.className = controls.className = 'relay-actions';
+  status.setAttribute('role','status');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.tabIndex = design ? -1 : 0;
+  canvas.setAttribute('aria-label','Relay Defense playfield');
+  root.append(stats,canvas,status,toolbar,controls);
+  const ctx = canvas.getContext('2d');
+  const keys = new Set(), held = new Map();
+  let phase, stage, score, shield, ship, enemies, shots, bolts, velocity, fireDelay, enemyDelay, grace, initialEnemies;
+  let previous = null, elapsed = 0;
+
+  function button(parent, label, action) {
+    const node = element('button',label);
+    node.type = 'button';
+    node.disabled = design;
+    node.onclick = action;
+    parent.append(node);
+    return node;
+  }
+
+  function clearInput() {
+    keys.clear();
+    held.clear();
+  }
+
+  function prepareWave() {
+    ship = width / 2;
+    enemies = formations[stage].flatMap((row,y) => [...row].flatMap((hp,x) =>
+      hp === '.' ? [] : [{x:94+x*42,y:52+y*30,hp:Number(hp)}]));
+    initialEnemies = enemies.length;
+    shots = [];
+    bolts = [];
+    velocity = stage % 2 ? -1 : 1;
+    phase = 'ready';
+    fireDelay = grace = 0;
+    enemyDelay = 0.8;
+    clearInput();
+  }
+
+  function reset() {
+    stage = score = 0;
+    shield = 3;
+    prepareWave();
+    draw();
+  }
+
+  function start() {
+    if (phase !== 'ready') return;
+    phase = 'playing';
+    previous = null;
+    elapsed = 0;
+    canvas.focus();
+    draw();
+  }
+
+  function togglePause() {
+    if (phase !== 'playing' && phase !== 'paused') return;
+    phase = phase === 'paused' ? 'playing' : 'paused';
+    previous = null;
+    clearInput();
+    canvas.focus();
+    draw();
+  }
+
+  const startButton = button(toolbar,'Start wave',start);
+  const pauseButton = button(toolbar,'Pause',togglePause);
+  button(toolbar,'Restart',() => { reset(); canvas.focus(); });
+  function pressed(key) { return keys.has(key) || [...held.values()].includes(key); }
+
+  function fire() {
+    if (fireDelay > 0) return;
+    shots.push({x:ship,y:shipY-13});
+    fireDelay = .2;
+  }
+
+  for (const [label,key] of [['Left','ArrowLeft'],['Right','ArrowRight'],['Fire',' ']]) {
+    const control = button(controls,label,() => {
+      if (phase !== 'playing') return;
+      if (key === ' ') fire();
+      else move(key === 'ArrowLeft' ? -13 : 13);
+      canvas.focus();
+      draw();
+    });
+    control.addEventListener('pointerdown', event => {
+      if (phase !== 'playing' || event.button !== 0) return;
+      control.setPointerCapture(event.pointerId);
+      held.set(event.pointerId,key);
+    });
+    control.addEventListener('lostpointercapture', event => held.delete(event.pointerId));
+  }
+
+  function move(dx) {
+    ship = Math.max(17,Math.min(width-17,ship+dx));
+  }
+
+  function step(dt) {
+    if (phase !== 'playing') return;
+    move((Number(pressed('ArrowRight'))-Number(pressed('ArrowLeft')))*280*dt);
+    fireDelay -= dt;
+    grace -= dt;
+    if (pressed(' ')) fire();
+    const speed = 34 + stage*10 + (1-enemies.length/initialEnemies)*34;
+    const dx = velocity * speed * dt;
+    if (enemies.some(enemy => enemy.x+dx < 25 || enemy.x+dx > width-25)) {
+      velocity *= -1;
+      for (const enemy of enemies) enemy.y += 13;
+    } else {
+      for (const enemy of enemies) enemy.x += dx;
+    }
+    enemyDelay -= dt;
+    if (enemyDelay <= 0) {
+      const targetX = ship + (Math.random()-.5)*175;
+      const attacker = enemies.reduce((best, enemy) =>
+        Math.abs(enemy.x-targetX) - enemy.y*.35 < Math.abs(best.x-targetX) - best.y*.35 ? enemy : best);
+      bolts.push({x:attacker.x,y:attacker.y+12});
+      enemyDelay = .91-stage*.12;
+    }
+    shots = shots.filter(shot => {
+      shot.y -= 420*dt;
+      const index = enemies.findIndex(enemy => Math.abs(shot.x-enemy.x) < 14 && Math.abs(shot.y-enemy.y) < 12);
+      if (index < 0) return shot.y > -10;
+      enemies[index].hp--;
+      if (!enemies[index].hp) {
+        enemies.splice(index,1);
+        score += 50;
+      } else score += 10;
+      return false;
+    });
+    bolts = bolts.filter(bolt => {
+      bolt.y += (152 + stage*22)*dt;
+      if (Math.abs(bolt.x-ship) <= 15 && Math.abs(bolt.y-shipY) <= 10) {
+        if (grace <= 0) { shield--; grace = 1; }
+        return false;
+      }
+      return bolt.y < height+10;
+    });
+    if (!shield || enemies.some(enemy => enemy.y+12 >= shipY-10)) {
+      phase = 'lost';
+      clearInput();
+    } else if (!enemies.length) {
+      score += 150;
+      stage++;
+      if (stage === waveCount) { phase = 'won'; clearInput(); }
+      else prepareWave();
+    }
+  }
+
+  function polygon(color, points) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (const point of points.slice(1)) ctx.lineTo(...point);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function draw() {
+    ctx.fillStyle = '#10172d';
+    ctx.fillRect(0,0,width,height);
+    ctx.fillStyle = '#536485';
+    for (let i=0;i<48;i++) ctx.fillRect((i*103+43)%width,(i*69+11)%height,i%5===0?2:1,1);
+    ctx.fillStyle = '#263755';
+    ctx.fillRect(0,shipY+15,width,2);
+    for (const {x,y,hp} of enemies) {
+      polygon(hp===2?'#ffac70':'#aa9cfa',[[x,y-11],[x+14,y-2],[x+8,y+9],[x-8,y+9],[x-14,y-2]]);
+      ctx.fillStyle = '#242542';
+      ctx.fillRect(x-4,y-4,8,4);
+    }
+    if (phase !== 'lost' && (grace <= 0 || Math.floor(grace*12)%2===0)) {
+      polygon('#7aead8',[[ship,shipY-12],[ship+16,shipY+8],[ship,shipY+3],[ship-16,shipY+8]]);
+    }
+    ctx.fillStyle = '#a9fbee';
+    for (const {x,y} of shots) ctx.fillRect(x-1,y-5,3,10);
+    ctx.fillStyle = '#ff967e';
+    for (const {x,y} of bolts) ctx.fillRect(x-2,y-4,4,8);
+    const summary = 'Score '+score+'  ·  Shield '+shield+'  ·  Wave '+Math.min(stage+1,waveCount)+'/'+waveCount;
+    if(stats.textContent !== summary) stats.textContent = summary;
+    const message = {ready:'Press Start wave',paused:'Paused',lost:'Relay lost. Press Restart.',won:'All four waves cleared!'}[phase] ?? '';
+    if(status.textContent !== message) status.textContent = message;
+    startButton.disabled = design || phase !== 'ready';
+    pauseButton.disabled = design || !['playing','paused'].includes(phase);
+    pauseButton.textContent = phase === 'paused' ? 'Resume' : 'Pause';
+    for (const button of controls.children) button.disabled = design || phase !== 'playing';
+  }
+
+  reset();
+  if (!design) {
+    root.append(element('p','← → Move · Space Fire · P Pause'));
+    canvas.addEventListener('keydown', event => {
+      if (['ArrowLeft','ArrowRight',' '].includes(event.key)) {
+        event.preventDefault();
+        if (event.key===' ' && phase==='ready' && !event.repeat) start();
+        else keys.add(event.key);
+      } else if (!event.repeat && event.key.toLowerCase()==='p') togglePause();
+    });
+    canvas.addEventListener('keyup',event=>keys.delete(event.key));
+    canvas.addEventListener('blur',()=>keys.clear());
+    function frame(now) {
+      if (!root.isConnected) return;
+      if (document.hidden && phase==='playing') { phase='paused'; clearInput(); draw(); }
+      if (phase==='playing') {
+        if (previous!==null) elapsed += Math.min(50,now-previous);
+        while(elapsed>=8 && phase==='playing'){ step(.008); elapsed-=8; }
+        draw();
+      }
+      previous=now;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  return root;
+}
+function renderApp(parent, compiled, engine, decorate) {
+  parent.replaceChildren(element('h1', compiled.title));
+  const updates = [];
+  const refresh = () => updates.forEach(update => update());
+  for (const widget of compiled.widgets) {
+    const box = element('div');
+    box.className = 'widget';
+    const {kind, expr, label, target, handler} = widget;
+    let control;
+    if (kind === 'input') {
+      control = element('label', label);
+      const field = element('input');
+      field.type = 'text';
+      field.addEventListener('input', () => {
+        engine.state.set(target, field.value);
+        refresh();
+      });
+      updates.push(() => {
+        const value = String(engine.state.get(target));
+        if (field.value !== value) field.value = value;
+      });
+      control.append(field);
+    } else if (kind === 'divider') control = element('hr');
+    else if (kind === 'relayshooter') control = relayShooter(Boolean(decorate));
+    else {
+      control = element({heading:'h2', text:'p', button:'button'}[kind]);
+      updates.push(() => { control.textContent = engine.value(expr); });
+      if (kind === 'button') control.onclick = () => { engine.invoke(handler); refresh(); };
+    }
+    box.append(control);
+    if (decorate) {
+      if ('tabIndex' in control) control.tabIndex = -1;
+      if (kind === 'input') control.lastChild.tabIndex = -1;
+      decorate(box, widget);
+    }
+    parent.append(box);
+  }
+  refresh();
+}
+const program = PanelScript.compile("app \"Relay Defense\"\nrelayshooter sector\n"); document.title = program.title;
+renderApp(document.getElementById("canvas"), program, PanelScript.start(program));</script></html>

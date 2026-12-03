@@ -1,15 +1,9 @@
-# PanelDesk 1.2
+# PanelDesk 1.3
 
-[Download PanelDesk-1.2.zip](./PanelDesk-1.2.zip?raw=true)
+[Download PanelDesk-1.3.zip](./PanelDesk-1.3.zip?raw=true)
 
-Unzip the download and open **Open-PanelDesk.html** in your browser to use the desktop offline.
+Unzip and open **Open-PanelDesk.html** in your browser. In **Files**, import a `.panel` project and click **Run**. Programs open maximized. Use **Full screen** to fill the display and **Esc** to return.
 
-- Open **Files** to import compatible `.panel` projects, organize folders, and edit text files.
-- Click **Run** next to an imported project. Programs open maximized. Use **Full screen** to fill the display and **Esc** to return.
-- Open **Task Monitor** to see or close running apps.
+Version 1.3 adds Relay Defense and Neon Rally alongside Cascade Blocks, Prism Paddle, Guess A Number, Scoreboard, and Team Card Checklist. The checklist supports offline sets and keeps checkmarks while its window is open.
 
-This edition runs Cascade Blocks, Guess A Number, Prism Paddle, Scoreboard, and Team Card Checklist in sandboxed windows. The checklist supports offline sets and keeps checkmarks for the life of its window.
-
-To edit the desktop, open the included **PanelScript-Studio.html**, which preloads **PanelDesk.panel**. Use **Design** to edit, **Run app** to try it, or **Export app** to generate standalone HTML.
-
-Back up your workspace files before updating an older copy. See the [included guide](./Read-Me.txt) for upgrade and storage details.
+When updating, back up imported files, then replace **Open-PanelDesk.html** at its existing path and reopen it in the same browser. The included **PanelScript-Studio.html** opens the editable desktop project. See the [included guide](./Read-Me.txt).

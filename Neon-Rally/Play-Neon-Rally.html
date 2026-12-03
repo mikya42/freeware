@@ -1,0 +1,420 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PanelScript app</title><style>
+:root{font-family:system-ui,sans-serif;color:#e9eff7;background:#0e141e;--surface:#161f2c;--line:#2b3849;--muted:#a8b8cb;--accent:#79edc1}
+*{box-sizing:border-box}
+body{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 24px;border-bottom:1px solid var(--line)}
+.brand{font-size:1.2rem;font-weight:800;letter-spacing:-.04em}
+.brand span{color:var(--accent)}
+nav,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;color:inherit;background:#222f41;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button:hover{background:#32445b}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:#10271f;font-weight:750}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid #65b8ff;outline-offset:2px}
+.areas{display:grid;grid-template-columns:minmax(270px,1fr) minmax(320px,1.25fr) minmax(210px,.65fr);gap:12px;padding:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h2{font-size:.88rem;margin:0}
+#source{width:100%;height:64vh;min-height:360px;display:block;resize:vertical;border:0;background:transparent;color:#d5fce8;padding:16px;font:14px/1.65 ui-monospace,monospace;tab-size:2}
+#workspace{min-height:64vh;background:#101823;padding:28px 18px;border-radius:0 0 12px 12px}
+#canvas{max-width:520px;margin:auto;border-radius:16px;background:#f8fafc;color:#152538;padding:24px;box-shadow:0 12px 36px #0005;overflow-wrap:anywhere}
+#canvas h1{margin:0 0 20px;font-size:1.65rem;letter-spacing:-.05em}
+#canvas h2,#canvas p{margin:0}
+#canvas button{background:#173f38;color:#fff;border:0;font-weight:650}
+#canvas input{width:100%;padding:9px;margin-top:6px;background:white;color:#152538;border:1px solid #a4b2c1;border-radius:7px}
+.widget{margin-top:8px;padding:8px;border:2px solid transparent;border-radius:8px}
+.design .widget{cursor:grab}
+.design .widget>*{pointer-events:none}
+.design .widget:hover,.design .selected{border-color:#187951}
+.design .drag-target{border-color:#227bcc;background:#deefff}
+#inspector{padding:15px;display:grid;gap:12px}
+#inspector label{display:grid;gap:5px;font-size:.85rem}
+#inspector input{width:100%;color:inherit;background:#101823;border:1px solid var(--line);border-radius:6px;padding:8px}
+small,#status{color:var(--muted)}
+#status{min-height:2.8em;padding:0 18px;margin:0;overflow-wrap:anywhere}
+#status.error{color:#ffaaa9}
+@media(max-width:950px){.areas{grid-template-columns:1fr 1fr}.inspect{grid-column:1/-1}}
+@media(max-width:650px){.areas{grid-template-columns:1fr}#source{height:360px}#workspace{min-height:340px}}
+
+ .rally{display:grid;gap:10px;background:#202642;color:#f8f4ff;border-radius:12px;padding:12px}
+.rally canvas{width:100%;height:auto;display:block;border-radius:6px;touch-action:none}
+.rally p{font-size:.82rem;min-height:1.2em}
+.rally-actions{display:flex;flex-wrap:wrap;gap:6px}
+#canvas .rally-actions button{background:#373f68;padding:6px 8px}
+</style><main id="workspace"><article id="canvas"></article></main><script>
+/* PanelScript interpreter. This file also works as a Node module. */
+const PanelScript = (() => {
+  const name = '[A-Za-z_][A-Za-z_0-9]*';
+  const widgets = ['heading', 'text', 'input', 'button', 'divider', 'rally'];
+  const rank = {'==': 1, '!=': 1, '<': 2, '>': 2, '<=': 2, '>=': 2, '+': 3, '-': 3, '*': 4, '/': 4, '%': 4};
+
+  function expression(source) {
+    const tokens = [];
+    const lexer = /\s+|"(?:[^"\\]|\\.)*"|\d+(?:\.\d+)?|[A-Za-z_]\w*|==|!=|<=|>=|[+*/%()<>-]/y;
+    while (lexer.lastIndex < source.length) {
+      const offset = lexer.lastIndex;
+      const token = lexer.exec(source);
+      if (!token) throw Error('Unexpected character at expression column ' + (offset + 1));
+      if (token[0].trim()) tokens.push(token[0]);
+    }
+    let i = 0;
+    function read(min = 1) {
+      const token = tokens[i++];
+      let node;
+      if (token === '(') {
+        node = read();
+        if (tokens[i++] !== ')') throw Error('Expected )');
+      } else if (token === '-') node = {neg: read(5)};
+      else if (token?.startsWith('"')) node = {value: JSON.parse(token)};
+      else if (/^\d/.test(token ?? '')) node = {value: Number(token)};
+      else if (token === 'true' || token === 'false') node = {value: token === 'true'};
+      else if (/^[A-Za-z_]/.test(token ?? '')) node = {ref: token};
+      else throw Error('Expected a value');
+      while (Object.hasOwn(rank, tokens[i]) && rank[tokens[i]] >= min) {
+        const op = tokens[i++];
+        node = {left: node, op, right: read(rank[op] + 1)};
+      }
+      return node;
+    }
+    const result = read();
+    if (i !== tokens.length) throw Error('Unexpected token ' + tokens[i]);
+    return result;
+  }
+
+  function compile(source) {
+    const program = {title: 'Untitled app', state: new Map(), actions: new Map(), widgets: []};
+    const ids = new Set();
+    let action, hasTitle = false;
+    const fail = (line, message) => { throw Error('Line ' + (line + 1) + ' · ' + message); };
+    source.split(/\r?\n/).forEach((raw, line) => {
+      const value = raw.trim();
+      if (!value || value.startsWith('#')) return;
+      try {
+        let m;
+        if (action) {
+          if (value === 'end') { action = undefined; return; }
+          m = value.match(new RegExp('^set (' + name + ')\\s*=\\s*(.+)$'));
+          if (!m) throw Error('Expected set or end');
+          action.push({target: m[1], expr: expression(m[2]), line});
+        } else if ((m = value.match(/^app\s+("(?:[^"\\]|\\.)*")$/))) {
+          if (hasTitle) throw Error('App title already declared');
+          program.title = JSON.parse(m[1]);
+          hasTitle = true;
+        } else if ((m = value.match(new RegExp('^state (' + name + ')\\s*=\\s*(.+)$')))) {
+          if (program.state.has(m[1])) throw Error('Duplicate state ' + m[1]);
+          if (['true','false'].includes(m[1])) throw Error('Reserved state name ' + m[1]);
+          program.state.set(m[1], {expr: expression(m[2]), line});
+        } else if ((m = value.match(new RegExp('^action (' + name + ')$')))) {
+          if (program.actions.has(m[1])) throw Error('Duplicate action ' + m[1]);
+          action = [];
+          program.actions.set(m[1], action);
+        } else if ((m = value.match(new RegExp('^(' + widgets.join('|') + ') (' + name + ')(?:\\s+(.*))?$')))) {
+          const [, kind, id, tail = ''] = m;
+          if (ids.has(id)) throw Error('Duplicate component ID ' + id);
+          ids.add(id);
+          const widget = {kind, id, line, raw: tail};
+          if (kind === 'input') {
+            const binding = tail.match(new RegExp('^("(?:[^"\\\\]|\\\\.)*")\\s*=>\\s*(' + name + ')$'));
+            if (!binding) throw Error('Expected "Input label" => stateName');
+            widget.label = JSON.parse(binding[1]);
+            widget.target = binding[2];
+          } else if (kind === 'button') {
+            const handler = tail.match(new RegExp('^(.+)\\s*->\\s*(' + name + ')$'));
+            if (!handler) throw Error('Expected label expression -> actionName');
+            widget.expr = expression(handler[1]);
+            widget.handler = handler[2];
+          } else if (!['divider', 'rally'].includes(kind)) widget.expr = expression(tail);
+          else if (tail) throw Error(kind + ' only accepts an ID');
+          program.widgets.push(widget);
+        } else throw Error('Unknown declaration');
+      } catch (error) { fail(line, error.message); }
+    });
+    if (action) throw Error('Expected end to close the last action');
+    function validate(node, scope, line) {
+      if (!node) return;
+      if (node.ref && !scope.has(node.ref)) fail(line, 'Unknown state ' + node.ref);
+      for (const child of [node.neg, node.left, node.right]) validate(child, scope, line);
+    }
+    const prior = new Set();
+    for (const [id, {expr, line}] of program.state) {
+      validate(expr, prior, line);
+      prior.add(id);
+    }
+    for (const statements of program.actions.values()) {
+      for (const {target, expr, line} of statements) {
+        if (!prior.has(target)) fail(line, 'Unknown state ' + target);
+        validate(expr, prior, line);
+      }
+    }
+    for (const {expr, target, handler, line} of program.widgets) {
+      validate(expr, prior, line);
+      if (target && !prior.has(target)) fail(line, 'Unknown state ' + target);
+      if (handler && !program.actions.has(handler)) fail(line, 'Unknown action ' + handler);
+    }
+    return program;
+  }
+
+  function evaluate(node, state) {
+    if (Object.hasOwn(node, 'value')) return node.value;
+    if (node.ref) return state.get(node.ref);
+    if (node.neg) return -Number(evaluate(node.neg, state));
+    const a = evaluate(node.left, state), b = evaluate(node.right, state);
+    switch (node.op) {
+      case '+': return typeof a === 'string' || typeof b === 'string' ? String(a) + String(b) : Number(a) + Number(b);
+      case '-': return Number(a) - Number(b);
+      case '*': return Number(a) * Number(b);
+      case '/': return Number(a) / Number(b);
+      case '%': return Number(a) % Number(b);
+      case '==': return a === b;
+      case '!=': return a !== b;
+      case '<': return a < b;
+      case '>': return a > b;
+      case '<=': return a <= b;
+      case '>=': return a >= b;
+    }
+  }
+
+  function start(program) {
+    const state = new Map();
+    for (const [id, {expr}] of program.state) state.set(id, evaluate(expr, state));
+    return {
+      state,
+      value: expr => evaluate(expr, state),
+      invoke(action) {
+        for (const {target, expr} of program.actions.get(action)) state.set(target, evaluate(expr, state));
+      }
+    };
+  }
+  return {compile, start};
+})();
+if (typeof module !== 'undefined') module.exports = PanelScript;
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function renderRally(design) {
+  const width = 480, height = 300, edge = 22, paddleWidth = 10, halfPaddle = 31, radius = 5;
+  const root = element('section'), court = element('canvas'), stats = element('p');
+  const status = element('p'), toolbar = element('div'), help = element('p');
+  root.className = 'rally';
+  toolbar.className = 'rally-actions';
+  status.setAttribute('role', 'status');
+  court.width = width;
+  court.height = height;
+  court.tabIndex = design ? -1 : 0;
+  court.setAttribute('aria-label', 'Neon Rally court');
+  root.append(stats, court, status, toolbar, help);
+  const ctx = court.getContext('2d'), keys = new Set();
+  const positions = [height/2,height/2], scores = [0,0];
+  let ball, phase, solo = true, serveDirection, previous, elapsed, target = null;
+
+  function addButton(label, action) {
+    const button = element('button',label);
+    button.type = 'button';
+    button.disabled = design;
+    button.onclick = action;
+    toolbar.append(button);
+    return button;
+  }
+
+  function clearInput() { keys.clear(); target = null; }
+
+  function prepareServe(direction) {
+    phase = 'ready';
+    ball = {x:width/2,y:height/2,vx:205*direction,vy:(scores[0]+scores[1])%2 ? 75 : -75};
+    serveDirection = direction;
+    clearInput();
+  }
+
+  function reset(computer) {
+    solo = computer;
+    scores.fill(0);
+    positions.fill(height/2);
+    prepareServe(1);
+    draw();
+  }
+
+  function serve() {
+    if (phase !== 'ready') return;
+    phase = 'playing';
+    elapsed = 0;
+    previous = null;
+    court.focus();
+    draw();
+  }
+
+  function pause() {
+    if (phase !== 'playing' && phase !== 'paused') return;
+    phase = phase === 'paused' ? 'playing' : 'paused';
+    clearInput();
+    previous = null;
+    court.focus();
+    draw();
+  }
+
+  const one = addButton('Vs. computer', () => { reset(true); court.focus(); });
+  const two = addButton('Two players', () => { reset(false); court.focus(); });
+  const start = addButton('Serve', serve);
+  const stop = addButton('Pause', pause);
+  addButton('Restart', () => { reset(solo); court.focus(); });
+
+  const clamp = (value, low, high) => Math.max(low,Math.min(high,value));
+  function move(index, amount) {
+    positions[index] = clamp(positions[index]+amount,halfPaddle,height-halfPaddle);
+  }
+
+  function step(dt) {
+    if (phase !== 'playing') return;
+    const left = Number(keys.has('s') || (solo && keys.has('arrowdown'))) -
+      Number(keys.has('w') || (solo && keys.has('arrowup')));
+    const right = Number(keys.has('arrowdown'))-Number(keys.has('arrowup'));
+    if (left) move(0,left*310*dt);
+    else if (solo && target !== null) move(0,clamp(target-positions[0],-370*dt,370*dt));
+    if (solo) {
+      const aim = ball.vx > 0 ? ball.y + Math.sin(ball.x/42)*19 : height/2;
+      move(1,clamp(aim-positions[1],-160*dt,160*dt));
+    } else move(1,right*310*dt);
+
+    const oldX = ball.x;
+    ball.x += ball.vx*dt;
+    ball.y += ball.vy*dt;
+    if (ball.y < radius || ball.y > height-radius) {
+      ball.y = clamp(ball.y,radius,height-radius);
+      ball.vy *= -1;
+    }
+    const side = ball.vx < 0 ? 0 : 1;
+    const face = side === 0 ? edge+paddleWidth+radius : width-edge-paddleWidth-radius;
+    const crossed = side === 0 ? oldX >= face && ball.x <= face : oldX <= face && ball.x >= face;
+    const impact = (ball.y-positions[side])/(halfPaddle+radius);
+    if (crossed && Math.abs(impact) <= 1) {
+      const angle = impact*1.05;
+      const speed = Math.min(590,Math.hypot(ball.vx,ball.vy)+23);
+      ball.x = face;
+      ball.vx = (side === 0 ? 1 : -1)*speed*Math.cos(angle);
+      ball.vy = speed*Math.sin(angle);
+    }
+    if (ball.x < -radius || ball.x > width+radius) {
+      const scorer = ball.x < 0 ? 1 : 0;
+      scores[scorer]++;
+      if (scores[scorer] === 7) { phase = 'won'; clearInput(); }
+      else prepareServe(scorer === 0 ? 1 : -1);
+    }
+  }
+
+  function draw() {
+    ctx.fillStyle = '#111226';
+    ctx.fillRect(0,0,width,height);
+    for (let i=0;i<7;i++) {
+      ctx.fillStyle = i%2 ? '#171a32' : '#14172c';
+      ctx.fillRect(0,i*height/7,width,height/7);
+    }
+    ctx.fillStyle = '#465076';
+    for(let y=10;y<height;y+=18) ctx.fillRect(width/2-1,y,2,8);
+    for (let i=0;i<2;i++) {
+      const x = i===0 ? edge : width-edge-paddleWidth;
+      ctx.fillStyle = i===0 ? '#73e8d4' : '#fcb5f5';
+      ctx.fillRect(x,positions[i]-halfPaddle,paddleWidth,halfPaddle*2);
+    }
+    if (phase!=='won') {
+      ctx.beginPath();
+      ctx.arc(ball.x,ball.y,radius,0,Math.PI*2);
+      ctx.fillStyle = '#fff2bf';
+      ctx.fill();
+    }
+    const summary = (solo?'You':'Left')+' '+scores[0]+'  ·  '+(solo?'Computer':'Right')+' '+scores[1];
+    if(stats.textContent!==summary) stats.textContent=summary;
+    const winner = scores[0]===7 ? (solo?'You win!':'Left player wins!') : (solo?'Computer wins!':'Right player wins!');
+    const message = {ready:(serveDirection===1?'Serve toward right':'Serve toward left'),paused:'Paused',won:winner}[phase] ?? '';
+    if(status.textContent!==message) status.textContent=message;
+    start.disabled = design || phase!=='ready';
+    stop.disabled = design || !['playing','paused'].includes(phase);
+    stop.textContent = phase==='paused'?'Resume':'Pause';
+    one.setAttribute('aria-pressed',String(solo));
+    two.setAttribute('aria-pressed',String(!solo));
+    const instructions = solo ? 'Move with ↑ / ↓, W / S, or drag on the court. Space serves. P pauses.' :
+      'Left uses W / S. Right uses ↑ / ↓. Space serves. P pauses.';
+    if (help.textContent !== instructions) help.textContent = instructions;
+  }
+
+  reset(true);
+  if (!design) {
+    court.addEventListener('keydown', event => {
+      const key=event.key.toLowerCase();
+      if (['arrowup','arrowdown','w','s',' ','p'].includes(key)) event.preventDefault();
+      if(key===' ' && !event.repeat) serve();
+      else if(key==='p' && !event.repeat) pause();
+      else if(['arrowup','arrowdown','w','s'].includes(key)) { keys.add(key); target=null; }
+    });
+    court.addEventListener('keyup',event=>keys.delete(event.key.toLowerCase()));
+    court.addEventListener('blur',clearInput);
+    function aim(event) {
+      if(!solo || phase!=='playing') return;
+      const rect=court.getBoundingClientRect();
+      target=(event.clientY-rect.top)/rect.height*height;
+    }
+    court.addEventListener('pointermove',aim);
+    court.addEventListener('pointerdown',event=>{
+      court.focus();
+      if(solo) court.setPointerCapture(event.pointerId);
+      aim(event);
+    });
+    function frame(now) {
+      if(!root.isConnected) return;
+      if(document.hidden && phase==='playing') { phase='paused'; clearInput(); draw(); }
+      if(phase==='playing') {
+        if(previous!==null) elapsed+=Math.min(48,now-previous);
+        while(elapsed>=8 && phase==='playing') { step(.008); elapsed-=8; }
+        draw();
+      }
+      previous=now;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  return root;
+}
+function renderApp(parent, compiled, engine, decorate) {
+  parent.replaceChildren(element('h1', compiled.title));
+  const updates = [];
+  const refresh = () => updates.forEach(update => update());
+  for (const widget of compiled.widgets) {
+    const box = element('div');
+    box.className = 'widget';
+    const {kind, expr, label, target, handler} = widget;
+    let control;
+    if (kind === 'input') {
+      control = element('label', label);
+      const field = element('input');
+      field.type = 'text';
+      field.addEventListener('input', () => {
+        engine.state.set(target, field.value);
+        refresh();
+      });
+      updates.push(() => {
+        const value = String(engine.state.get(target));
+        if (field.value !== value) field.value = value;
+      });
+      control.append(field);
+    } else if (kind === 'divider') control = element('hr');
+    else if (kind === 'rally') control = renderRally(Boolean(decorate));
+    else {
+      control = element({heading:'h2', text:'p', button:'button'}[kind]);
+      updates.push(() => { control.textContent = engine.value(expr); });
+      if (kind === 'button') control.onclick = () => { engine.invoke(handler); refresh(); };
+    }
+    box.append(control);
+    if (decorate) {
+      if ('tabIndex' in control) control.tabIndex = -1;
+      if (kind === 'input') control.lastChild.tabIndex = -1;
+      decorate(box, widget);
+    }
+    parent.append(box);
+  }
+  refresh();
+}
+const program = PanelScript.compile("app \"Neon Rally\"\nrally court\n"); document.title = program.title;
+renderApp(document.getElementById("canvas"), program, PanelScript.start(program));</script></html>

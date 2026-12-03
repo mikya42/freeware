@@ -1,4 +1,4 @@
-PANELDESK 1.2
+PANELDESK 1.3
 
 Open Open-PanelDesk.html in a browser to use the desktop offline.
 To edit the project, open the included PanelScript-Studio.html and choose
@@ -9,7 +9,7 @@ Apps
 The Apps menu lists the .panel files in your workspace. Try Counter.panel
 to see a working example. In Files, use Import text / .panel to bring in a
 project. PanelDesk runs Scoreboard, Cascade Blocks, Prism Paddle, Guess A
-Number, and Team Card Checklist in sandboxed frames. The checklist
+Number, Team Card Checklist, Relay Defense, and Neon Rally in sandboxed frames. The checklist
 supports its two offline card sets and retains checkmarks while its
 window remains open. Use its original app for persistent checkmarks and
 the online card catalog. Other projects may need their original Studio

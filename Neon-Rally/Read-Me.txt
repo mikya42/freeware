@@ -1,0 +1,15 @@
+NEON RALLY
+
+Open Play-Neon-Rally.html in your browser. Choose Vs. computer or
+Two players, then click Serve. The first side to seven points wins.
+Paddle angle depends on where the ball hits, and each return speeds
+up the ball. Click Serve or press Space after each point.
+
+Computer match: use Up/Down, W/S, or move your mouse or finger on
+the court to steer. Two players: left uses W/S and right uses Up/Down.
+Click Pause or press P to pause or resume.
+
+To edit the game, open the included PanelScript-Studio.html. It
+preloads Neon-Rally.panel. Choose Run app to play or Design to edit.
+This edition includes the rally component. Use Export app to create
+an offline HTML copy.

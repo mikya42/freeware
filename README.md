@@ -42,8 +42,21 @@ An original PanelScript brick-breaker with three stages, three lives, and keyboa
 
 [Game guide and download](./Prism-Paddle/README.md)
 
-## PanelDesk 1.2
+## PanelDesk 1.3
 
 An offline PanelScript desktop with a file manager, sandboxed app launcher, and task monitor. Programs open maximized, with a full-screen option.
 
 [Project guide and download](./PanelDesk/README.md)
+
+
+## Relay Defense
+
+An original PanelScript arcade shooter with four drone waves and keyboard and on-screen controls.
+
+[Game guide and download](./Relay-Defense/README.md)
+
+## Neon Rally
+
+An original PanelScript paddle game with a computer opponent and local two-player mode.
+
+[Game guide and download](./Neon-Rally/README.md)

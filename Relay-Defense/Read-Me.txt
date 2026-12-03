@@ -1,0 +1,13 @@
+RELAY DEFENSE
+
+Open Play-Relay-Defense.html in your browser and click Start wave. The
+game works offline. Use Left and Right to move, Space to fire, and P to
+pause. You can also use the on-screen Left, Right, and Fire buttons.
+
+Defend the relay through four enemy waves. Orange drones take two hits.
+The shield absorbs three hits across the match. If the drones reach the
+relay line, the game ends. Start each cleared wave with Start wave.
+
+To edit the game, open the included PanelScript-Studio.html. The
+Relay-Defense.panel project opens by default. Choose Run app to play or
+Design to edit. This edition adds the relayshooter component.
