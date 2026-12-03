@@ -35,3 +35,9 @@ A PanelScript game for one player against the computer or two people sharing a d
 An original PanelScript falling-block game with keyboard and on-screen controls. Fill rows to clear them and score points. The pieces fall faster every six cleared rows.
 
 [Game guide and download](./Cascade-Blocks/README.md)
+
+## Prism Paddle
+
+An original PanelScript brick-breaker with three stages, three lives, and keyboard, mouse, and touch controls.
+
+[Game guide and download](./Prism-Paddle/README.md)
