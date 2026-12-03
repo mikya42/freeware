@@ -1,0 +1,45 @@
+PANELDESK 1.2
+
+Open Open-PanelDesk.html in a browser to use the desktop offline.
+To edit the project, open the included PanelScript-Studio.html and choose
+Design. It preloads PanelDesk.panel. Choose Run app to open the desktop
+or Export app to create a standalone HTML file.
+
+Apps
+The Apps menu lists the .panel files in your workspace. Try Counter.panel
+to see a working example. In Files, use Import text / .panel to bring in a
+project. PanelDesk runs Scoreboard, Cascade Blocks, Prism Paddle, Guess A
+Number, and Team Card Checklist in sandboxed frames. The checklist
+supports its two offline card sets and retains checkmarks while its
+window remains open. Use its original app for persistent checkmarks and
+the online card catalog. Other projects may need their original Studio
+edition.
+
+Updating from the previous version
+Download copies of important workspace files from the old PanelDesk
+first. Keep the existing folder and replace Open-PanelDesk.html at the
+same path to give your browser the best chance of reusing its storage.
+If files are missing, import the downloaded copies via Files.
+
+
+Windows
+Programs open maximized inside PanelDesk. Click Full screen on the title
+bar to use the whole display. Press Esc to return to PanelDesk. Use
+Restore size to return the app to a movable window.
+Drag a title bar to move a window. Use − to minimize, × to close, and
+the taskbar to return to a window. Task Monitor lists and ends open tasks.
+
+Files
+Create folders and text files, click a file to edit it, and click Save to
+store changes. Download exports a copy to your device. The workspace has
+a 1 MiB budget. Browser storage keeps files across sessions when available.
+If System says “This session only,” download changes before closing the
+desktop. Studio and standalone files may have separate browser storage.
+
+System
+System shows browser-reported logical CPU threads, RAM estimate where
+available, display size, and workspace storage. The browser schedules its
+apps. The host operating system manages drivers, CPU and physical RAM
+allocation, native programs, device permissions, accounts, encryption,
+and system updates. The browser file picker grants access to selected
+files. Workspace data is stored as ordinary browser data.

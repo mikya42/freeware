@@ -1,0 +1,1447 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PanelScript app</title><style>
+:root{font-family:system-ui,sans-serif;color:#e9eff7;background:#0e141e;--surface:#161f2c;--line:#2b3849;--muted:#a8b8cb;--accent:#79edc1}
+*{box-sizing:border-box}
+body{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 24px;border-bottom:1px solid var(--line)}
+.brand{font-size:1.2rem;font-weight:800;letter-spacing:-.04em}
+.brand span{color:var(--accent)}
+nav,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;color:inherit;background:#222f41;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button:hover{background:#32445b}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:#10271f;font-weight:750}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid #65b8ff;outline-offset:2px}
+.areas{display:grid;grid-template-columns:minmax(270px,1fr) minmax(320px,1.25fr) minmax(210px,.65fr);gap:12px;padding:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h2{font-size:.88rem;margin:0}
+#source{width:100%;height:64vh;min-height:360px;display:block;resize:vertical;border:0;background:transparent;color:#d5fce8;padding:16px;font:14px/1.65 ui-monospace,monospace;tab-size:2}
+#workspace{min-height:64vh;background:#101823;padding:28px 18px;border-radius:0 0 12px 12px}
+#canvas{max-width:520px;margin:auto;border-radius:16px;background:#f8fafc;color:#152538;padding:24px;box-shadow:0 12px 36px #0005;overflow-wrap:anywhere}
+#canvas h1{margin:0 0 20px;font-size:1.65rem;letter-spacing:-.05em}
+#canvas h2,#canvas p{margin:0}
+#canvas button{background:#173f38;color:#fff;border:0;font-weight:650}
+#canvas input{width:100%;padding:9px;margin-top:6px;background:white;color:#152538;border:1px solid #a4b2c1;border-radius:7px}
+.widget{margin-top:8px;padding:8px;border:2px solid transparent;border-radius:8px}
+.design .widget{cursor:grab}
+.design .widget>*{pointer-events:none}
+.design .widget:hover,.design .selected{border-color:#187951}
+.design .drag-target{border-color:#227bcc;background:#deefff}
+#inspector{padding:15px;display:grid;gap:12px}
+#inspector label{display:grid;gap:5px;font-size:.85rem}
+#inspector input{width:100%;color:inherit;background:#101823;border:1px solid var(--line);border-radius:6px;padding:8px}
+small,#status{color:var(--muted)}
+#status{min-height:2.8em;padding:0 18px;margin:0;overflow-wrap:anywhere}
+#status.error{color:#ffaaa9}
+@media(max-width:950px){.areas{grid-template-columns:1fr 1fr}.inspect{grid-column:1/-1}}
+@media(max-width:650px){.areas{grid-template-columns:1fr}#source{height:360px}#workspace{min-height:340px}}
+#canvas:has(.paneldesk){max-width:none;background:#0d172a;color:#eff5ff;padding:16px}
+#canvas:has(.paneldesk)>h1{display:none}
+#canvas:has(.paneldesk)>.widget{margin:0;padding:0}
+.paneldesk{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:560px;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at 85% 95%,#42578a,transparent 60%),linear-gradient(150deg,#273758,#182642 65%);color:#f0f5ff}
+.paneldesk>header{padding:12px 16px;background:#11203c;border-bottom:1px solid #637496;font-size:.95rem}
+.paneldesk p{line-height:1.5}
+.paneldesk [hidden]{display:none!important}
+.pd-launchers{display:flex;gap:8px;padding:14px 10px}
+#canvas .paneldesk button{background:#253954;border:1px solid #52688a;color:#f0f5ff;border-radius:7px;padding:6px 9px;font-size:.82rem}
+#canvas .paneldesk button:hover,#canvas .paneldesk button[aria-pressed=true]{background:#3e5e8b}
+#canvas .pd-launchers button{background:#233754;display:grid;justify-items:center;gap:4px}
+.pd-launchers span{font-size:1.45rem;color:#9df5d5}
+.pd-windows{position:absolute;inset:123px 12px 87px;pointer-events:none}
+.pd-window{pointer-events:auto;position:absolute;width:min(500px,100%);max-height:calc(100% - 14px);display:flex;flex-direction:column;background:#15233d;border:1px solid #7489af;border-radius:12px;box-shadow:0 12px 32px #081024a0;overflow:hidden}
+.pd-windowbar,.pd-row,.pd-actions,.pd-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.pd-windowbar{cursor:move;touch-action:none;background:#223658;padding:7px 10px;flex-shrink:0}
+.pd-windowbar strong,.pd-row>:first-child{margin-right:auto}
+.pd-content{padding:12px;overflow:auto}
+.pd-content>p{padding:5px 0}
+.pd-row{border-bottom:1px solid #324461;padding:6px 0}
+.pd-content textarea{display:block;margin-top:8px;width:100%;min-height:135px;background:#101a30;color:#f0f5ff;border:1px solid #7489af;border-radius:6px;padding:8px}
+.paneldesk>nav{position:absolute;inset:auto 0 37px;z-index:1;background:#11203c;border-top:1px solid #637496;padding:8px 10px;flex-wrap:nowrap}
+.pd-tabs{overflow:auto;flex-wrap:nowrap}
+.pd-tabs button{white-space:nowrap}
+.pd-menu{position:absolute;z-index:2;bottom:84px;left:10px;display:grid;gap:5px;padding:8px;background:#11203c;border:1px solid #637496;border-radius:8px}
+#canvas .pd-notices{position:absolute;bottom:0;inset-inline:0;height:37px;background:#0f1a30;padding:4px 10px;overflow:auto;font-size:.8rem}
+.pd-app-links{display:grid;gap:5px;max-height:160px;overflow:auto}
+.pd-windows{z-index:0;overflow:hidden}
+.design .paneldesk{min-height:0;padding:20px}
+#workspace:has(.paneldesk):not(.areas #workspace){padding:12px}
+#workspace:not(.areas #workspace) .paneldesk{min-height:max(470px,calc(100dvh - 56px))}
+.pd-window[data-app-window]{height:min(420px,100%);min-height:0}
+.pd-window[data-app-window] .pd-content{flex:1;min-height:0;overflow:hidden;padding:0}
+.pd-content iframe{display:block;width:100%;height:100%;border:0;background:#f8fafc}
+.pd-window[data-maximized=true]{inset:0!important;width:100%;height:100%;max-height:none!important}
+.pd-window:fullscreen{inset:0!important;width:100%;height:100%;max-height:none!important;border:0;border-radius:0}
+.pd-window[data-maximized=true] .pd-windowbar,.pd-window:fullscreen .pd-windowbar{cursor:default}
+#canvas.pd-app-canvas{min-height:100dvh;max-width:none;margin:0;border-radius:0}
+#canvas.pd-app-canvas:has(.prism,.cascade)>h1{display:none}
+#canvas.pd-app-canvas:has(.prism,.cascade)>.widget{margin:0;padding:0}
+.pd-app-canvas .prism,.pd-app-canvas .cascade{width:fit-content;max-width:100%;margin:auto}
+.pd-app-canvas .prism canvas{width:min(100%,640px,max(112px,calc((100dvh - 165px) * 1.3333)));margin:auto}
+.pd-app-canvas .cascade-table{grid-template-columns:minmax(0,min(260px,max(72px,calc((100dvh - 170px) / 2)))) minmax(55px,80px)}
+.pd-window:fullscreen .pd-windowbar button[aria-label^="Minimize"],.pd-window:fullscreen .pd-windowbar button[data-window-resize]{display:none}
+.number-game{display:grid;gap:14px}
+.number-game [hidden]{display:none}
+.number-modes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.number-scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.number-scoreboard div{padding:14px;background:#e6eff3;border-radius:10px;display:grid;text-align:center}
+.number-scoreboard strong{font-size:2rem;color:#173f38}
+.number-game form{display:grid;gap:8px}
+.number-game [role=alert]{color:#912727}
+.number-game [role=status]{font-weight:600}
+.number-game p:empty{display:none}
+.card-tracker{display:grid;gap:16px}
+.card-tracker a{color:#125a46;font-weight:700}
+.card-tracker form,.card-tracker label{display:grid;gap:7px}
+.card-tracker form{gap:12px}
+.card-tracker textarea,.card-tracker select{width:100%;padding:8px;border:1px solid #a4b2c1;border-radius:7px;color:#152538;background:white}
+.card-tracker small{color:#435769}
+.card-tracker details{margin-top:10px;border:1px solid #c6d3df;border-radius:8px;padding:9px}
+.card-tracker summary{cursor:pointer;font-weight:700}
+.card-tracker .card-row{display:flex;align-items:center;padding:7px;gap:9px;cursor:pointer}
+.cascade{display:grid;gap:10px;background:#121c2b;color:#e9eff7;border-radius:12px;padding:12px}
+.cascade-table{display:grid;grid-template-columns:minmax(0,192px) minmax(55px,1fr);gap:10px}
+.cascade canvas{width:100%;height:auto;display:block;background:#141e2d;border-radius:6px}
+.cascade-table>div canvas{max-width:72px;margin:6px 0}
+.cascade-table>div p{white-space:pre-line;font-variant-numeric:tabular-nums;font-size:.82rem}
+.cascade-controls{display:flex;flex-wrap:wrap;gap:5px}
+#canvas .cascade-controls button{background:#2b405b;padding:6px 8px;font-size:.85rem}
+.cascade-help,.cascade [role=status]{font-size:.82rem;min-height:1.2em}
+ .prism{display:grid;gap:10px;background:#202642;color:#f8f4ff;border-radius:12px;padding:12px}
+.prism canvas{width:100%;height:auto;display:block;border-radius:6px;touch-action:none}
+.prism p{font-size:.82rem;min-height:1.2em}
+.prism-controls{display:flex;flex-wrap:wrap;gap:6px}
+#canvas .prism-controls button{background:#373f68;padding:6px 8px}
+.pd-app-canvas{padding:12px!important;box-shadow:none!important}
+.pd-app-canvas .number-scoreboard{color:#152538}
+</style><main id="workspace"><article id="canvas"></article></main><script id="language">
+/* PanelScript interpreter. This file also works as a Node module. */
+const PanelScript = (() => {
+  const name = '[A-Za-z_][A-Za-z_0-9]*';
+  const widgets = ['heading', 'text', 'input', 'button', 'divider', 'checklist', 'desktop', 'fallingblocks', 'brickbreaker', 'numbergame'];
+  const rank = {'==': 1, '!=': 1, '<': 2, '>': 2, '<=': 2, '>=': 2, '+': 3, '-': 3, '*': 4, '/': 4, '%': 4};
+
+  function expression(source) {
+    const tokens = [];
+    const lexer = /\s+|"(?:[^"\\]|\\.)*"|\d+(?:\.\d+)?|[A-Za-z_]\w*|==|!=|<=|>=|[+*/%()<>-]/y;
+    while (lexer.lastIndex < source.length) {
+      const offset = lexer.lastIndex;
+      const token = lexer.exec(source);
+      if (!token) throw Error('Unexpected character at expression column ' + (offset + 1));
+      if (token[0].trim()) tokens.push(token[0]);
+    }
+    let i = 0;
+    function read(min = 1) {
+      const token = tokens[i++];
+      let node;
+      if (token === '(') {
+        node = read();
+        if (tokens[i++] !== ')') throw Error('Expected )');
+      } else if (token === '-') node = {neg: read(5)};
+      else if (token?.startsWith('"')) node = {value: JSON.parse(token)};
+      else if (/^\d/.test(token ?? '')) node = {value: Number(token)};
+      else if (token === 'true' || token === 'false') node = {value: token === 'true'};
+      else if (/^[A-Za-z_]/.test(token ?? '')) node = {ref: token};
+      else throw Error('Expected a value');
+      while (Object.hasOwn(rank, tokens[i]) && rank[tokens[i]] >= min) {
+        const op = tokens[i++];
+        node = {left: node, op, right: read(rank[op] + 1)};
+      }
+      return node;
+    }
+    const result = read();
+    if (i !== tokens.length) throw Error('Unexpected token ' + tokens[i]);
+    return result;
+  }
+
+  function compile(source) {
+    const program = {title: 'Untitled app', state: new Map(), actions: new Map(), widgets: []};
+    const ids = new Set();
+    let action, hasTitle = false;
+    const fail = (line, message) => { throw Error('Line ' + (line + 1) + ' · ' + message); };
+    source.split(/\r?\n/).forEach((raw, line) => {
+      const value = raw.trim();
+      if (!value || value.startsWith('#')) return;
+      try {
+        let m;
+        if (action) {
+          if (value === 'end') { action = undefined; return; }
+          m = value.match(new RegExp('^set (' + name + ')\\s*=\\s*(.+)$'));
+          if (!m) throw Error('Expected set or end');
+          action.push({target: m[1], expr: expression(m[2]), line});
+        } else if ((m = value.match(/^app\s+("(?:[^"\\]|\\.)*")$/))) {
+          if (hasTitle) throw Error('App title already declared');
+          program.title = JSON.parse(m[1]);
+          hasTitle = true;
+        } else if ((m = value.match(new RegExp('^state (' + name + ')\\s*=\\s*(.+)$')))) {
+          if (program.state.has(m[1])) throw Error('Duplicate state ' + m[1]);
+          if (['true','false'].includes(m[1])) throw Error('Reserved state name ' + m[1]);
+          program.state.set(m[1], {expr: expression(m[2]), line});
+        } else if ((m = value.match(new RegExp('^action (' + name + ')$')))) {
+          if (program.actions.has(m[1])) throw Error('Duplicate action ' + m[1]);
+          action = [];
+          program.actions.set(m[1], action);
+        } else if ((m = value.match(new RegExp('^(' + widgets.join('|') + ') (' + name + ')(?:\\s+(.*))?$')))) {
+          const [, kind, id, tail = ''] = m;
+          if (ids.has(id)) throw Error('Duplicate component ID ' + id);
+          ids.add(id);
+          const widget = {kind, id, line, raw: tail};
+          if (kind === 'checklist') {
+            const parts = tail.split(/\s+/);
+            if (parts.length !== 2 || parts.some(part => !/^[A-Za-z_]\w*$/.test(part))) {
+              throw Error('Expected year and manufacturer state names');
+            }
+            [widget.year, widget.manufacturer] = parts;
+          } else if (kind === 'input') {
+            const binding = tail.match(new RegExp('^("(?:[^"\\\\]|\\\\.)*")\\s*=>\\s*(' + name + ')$'));
+            if (!binding) throw Error('Expected "Input label" => stateName');
+            widget.label = JSON.parse(binding[1]);
+            widget.target = binding[2];
+          } else if (kind === 'button') {
+            const handler = tail.match(new RegExp('^(.+)\\s*->\\s*(' + name + ')$'));
+            if (!handler) throw Error('Expected label expression -> actionName');
+            widget.expr = expression(handler[1]);
+            widget.handler = handler[2];
+          } else if (!['divider', 'desktop', 'fallingblocks', 'brickbreaker', 'numbergame'].includes(kind)) widget.expr = expression(tail);
+          else if (tail) throw Error(kind + ' only accepts an ID');
+          program.widgets.push(widget);
+        } else throw Error('Unknown declaration: ' + value.split(/\s+/, 1)[0]);
+      } catch (error) { fail(line, error.message); }
+    });
+    if (action) throw Error('Expected end to close the last action');
+    function validate(node, scope, line) {
+      if (!node) return;
+      if (node.ref && !scope.has(node.ref)) fail(line, 'Unknown state ' + node.ref);
+      for (const child of [node.neg, node.left, node.right]) validate(child, scope, line);
+    }
+    const prior = new Set();
+    for (const [id, {expr, line}] of program.state) {
+      validate(expr, prior, line);
+      prior.add(id);
+    }
+    for (const statements of program.actions.values()) {
+      for (const {target, expr, line} of statements) {
+        if (!prior.has(target)) fail(line, 'Unknown state ' + target);
+        validate(expr, prior, line);
+      }
+    }
+    for (const {expr, target, handler, year, manufacturer, line} of program.widgets) {
+      validate(expr, prior, line);
+      if (year) {
+        validate({ref: year}, prior, line);
+        validate({ref: manufacturer}, prior, line);
+      }
+      if (target && !prior.has(target)) fail(line, 'Unknown state ' + target);
+      if (handler && !program.actions.has(handler)) fail(line, 'Unknown action ' + handler);
+    }
+    return program;
+  }
+
+  function evaluate(node, state) {
+    if (Object.hasOwn(node, 'value')) return node.value;
+    if (node.ref) return state.get(node.ref);
+    if (node.neg) return -Number(evaluate(node.neg, state));
+    const a = evaluate(node.left, state), b = evaluate(node.right, state);
+    switch (node.op) {
+      case '+': return typeof a === 'string' || typeof b === 'string' ? String(a) + String(b) : Number(a) + Number(b);
+      case '-': return Number(a) - Number(b);
+      case '*': return Number(a) * Number(b);
+      case '/': return Number(a) / Number(b);
+      case '%': return Number(a) % Number(b);
+      case '==': return a === b;
+      case '!=': return a !== b;
+      case '<': return a < b;
+      case '>': return a > b;
+      case '<=': return a <= b;
+      case '>=': return a >= b;
+    }
+  }
+
+  function start(program) {
+    const state = new Map();
+    for (const [id, {expr}] of program.state) state.set(id, evaluate(expr, state));
+    return {
+      state,
+      value: expr => evaluate(expr, state),
+      invoke(action) {
+        for (const {target, expr} of program.actions.get(action)) state.set(target, evaluate(expr, state));
+      }
+    };
+  }
+  return {compile, start};
+})();
+if (typeof module !== 'undefined') module.exports = PanelScript;
+</script><script id="pd-apps">
+function fallingBlocks(design) {
+  const width = 8, height = 16, unit = 24;
+  const pieces = [
+    [[0,0],[0,1],[1,1]],
+    [[0,0],[1,0],[2,0]],
+    [[0,0],[1,0],[0,1],[1,1]],
+    [[0,0],[0,1],[0,2],[1,2],[2,2]],
+    [[1,0],[0,1],[1,1],[2,1],[1,2]],
+    [[0,0],[1,0],[1,1],[2,1],[2,2]]
+  ];
+  const colors = ['#53e0ca','#ffb860','#ea91e5','#779fff','#ffd963','#fd887f'];
+  const root = element('section'), board = element('canvas'), preview = element('canvas');
+  const stats = element('p'), status = element('p'), controls = element('div');
+  root.className = 'cascade';
+  board.width = width * unit;
+  board.height = height * unit;
+  board.setAttribute('aria-label', 'Cascade Blocks playfield');
+  preview.width = preview.height = 72;
+  preview.setAttribute('aria-label', 'Next piece');
+  controls.className = 'cascade-controls';
+  status.setAttribute('role', 'status');
+  const table = element('div'), side = element('div');
+  table.className = 'cascade-table';
+  side.append(element('p', 'Next'), preview, stats);
+  table.append(board, side);
+  root.append(table, status, controls);
+  const ctx = board.getContext('2d'), nextCtx = preview.getContext('2d');
+  let grid, bag, active, next, score, lines, phase, last, elapsed;
+
+  function drawCell(context, x, y, color, size = unit) {
+    context.fillStyle = color;
+    context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  }
+
+  function fits(shape, x, y) {
+    return shape.every(([dx, dy]) => {
+      const col = x + dx, row = y + dy;
+      return col >= 0 && col < width && row < height && (row < 0 || grid[row][col] === null);
+    });
+  }
+
+  function takePiece() {
+    if (!bag.length) {
+      bag = pieces.map((_, index) => index);
+      for (let index = bag.length - 1; index > 0; index--) {
+        const other = Math.floor(Math.random() * (index + 1));
+        [bag[index], bag[other]] = [bag[other], bag[index]];
+      }
+    }
+    return bag.pop();
+  }
+
+  function spawn() {
+    const id = next;
+    const shape = pieces[id];
+    const x = Math.floor((width - 1 - Math.max(...shape.map(cell => cell[0]))) / 2);
+    active = {id, shape, x, y: 0};
+    next = takePiece();
+    if (!fits(shape, x, 0)) phase = 'over';
+  }
+
+  function clearRow() { return Array(width).fill(null); }
+  function level() { return 1 + Math.floor(lines / 6); }
+
+  function move(dx, dy) {
+    if (!fits(active.shape, active.x + dx, active.y + dy)) return false;
+    active.x += dx;
+    active.y += dy;
+    return true;
+  }
+
+  function rotate() {
+    const bottom = Math.max(...active.shape.map(cell => cell[1]));
+    const turned = active.shape.map(([x,y]) => [bottom - y, x]);
+    for (const [dx,dy] of [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1]]) {
+      if (fits(turned, active.x + dx, active.y + dy)) {
+        active = {...active, shape: turned, x: active.x + dx, y: active.y + dy};
+        return;
+      }
+    }
+  }
+
+  function lock() {
+    if (active.shape.some(([,dy]) => active.y + dy < 0)) {
+      phase = 'over';
+      return;
+    }
+    for (const [dx,dy] of active.shape) grid[active.y + dy][active.x + dx] = active.id;
+    const remaining = grid.filter(row => row.includes(null));
+    const cleared = height - remaining.length;
+    grid = Array.from({length: cleared}, clearRow).concat(remaining);
+    score += 100 * cleared * cleared * level();
+    lines += cleared;
+    elapsed = 0;
+    spawn();
+  }
+
+  function paint() {
+    ctx.clearRect(0, 0, board.width, board.height);
+    grid.forEach((row,y) => row.forEach((id,x) => drawCell(ctx, x, y, colors[id] ?? '#202e42')));
+    if (phase !== 'over') {
+      let landing = active.y;
+      while (fits(active.shape, active.x, landing + 1)) landing++;
+      for (const [dx,dy] of active.shape) {
+        drawCell(ctx, active.x + dx, landing + dy, '#45586f');
+        drawCell(ctx, active.x + dx, active.y + dy, colors[active.id]);
+      }
+    }
+    nextCtx.clearRect(0, 0, 72, 72);
+    for (const [x,y] of pieces[next]) drawCell(nextCtx, x, y, colors[next], 19);
+    stats.textContent = 'Score ' + score + '\nRows ' + lines + '\nLevel ' + level();
+    const message = {ready:'Press Start to play', paused:'Paused', over:'Game over. Press Restart to play again.'}[phase] ?? '';
+    if (status.textContent !== message) status.textContent = message;
+    pause.textContent = phase === 'paused' ? 'Resume' : 'Pause';
+    pause.disabled = design || !['playing','paused'].includes(phase);
+    for (const button of moves) button.disabled = design || phase !== 'playing';
+  }
+
+  function reset(start) {
+    grid = Array.from({length: height}, clearRow);
+    bag = [];
+    score = lines = elapsed = 0;
+    last = null;
+    phase = start ? 'playing' : 'ready';
+    next = takePiece();
+    spawn();
+    paint();
+  }
+
+  function togglePause() {
+    if (phase === 'playing') phase = 'paused';
+    else if (phase === 'paused') { phase = 'playing'; last = null; }
+    paint();
+  }
+
+  function addButton(label, action) {
+    const button = element('button', label);
+    button.type = 'button';
+    button.disabled = design;
+    button.onclick = action;
+    controls.append(button);
+    return button;
+  }
+
+  const pause = addButton('Pause', togglePause);
+  const start = addButton('Start / Restart', () => reset(true));
+  const actions = {
+    ArrowLeft: () => move(-1, 0),
+    ArrowRight: () => move(1, 0),
+    ArrowUp: rotate,
+    ArrowDown: () => { if (move(0, 1)) score++; else lock(); },
+    ' ': () => { while (move(0, 1)) score += 2; lock(); }
+  };
+  function play(key) {
+    if (phase !== 'playing') return;
+    actions[key]();
+    paint();
+  }
+  const moves = [['Left','ArrowLeft'],['Right','ArrowRight'],['Rotate','ArrowUp'],
+    ['Down','ArrowDown'],['Drop',' ']].map(([label,key]) => addButton(label, () => play(key)));
+
+  if (!design) {
+    root.tabIndex = 0;
+    root.setAttribute('aria-label', 'Cascade Blocks game controls');
+    const help = element('p', '← → Move · ↑ Rotate · ↓ Lower · Space Drop · P Pause');
+    help.className = 'cascade-help';
+    root.append(help);
+    root.addEventListener('keydown', event => {
+      if (event.key === ' ' && (phase !== 'playing' || event.target !== root)) return;
+      if (Object.prototype.hasOwnProperty.call(actions, event.key)) {
+        event.preventDefault();
+        if (!event.repeat || ![' ','ArrowUp'].includes(event.key)) play(event.key);
+      } else if (event.key.toLowerCase() === 'p' && !event.repeat) togglePause();
+    });
+    start.addEventListener('click', () => root.focus());
+    pause.addEventListener('click', () => root.focus());
+    for (const button of moves) button.addEventListener('click', () => root.focus());
+    function tick(now) {
+      if (!root.isConnected) return;
+      if (phase === 'playing') {
+        if (document.hidden) {
+          phase = 'paused';
+          paint();
+        } else {
+          if (last !== null) elapsed += Math.min(now - last, 100);
+          last = now;
+          if (elapsed >= Math.max(100, 730 - (level() - 1) * 75)) {
+            elapsed = 0;
+            if (!move(0, 1)) lock();
+            paint();
+          }
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  reset(false);
+  return root;
+}
+
+function brickBreaker(design) {
+  const width = 400, height = 300, radius = 5, paddleWidth = 74, paddleY = 274;
+  const patterns = [
+    ['..1111..', '.112211.', '11222211', '.112211.', '..1111..'],
+    ['22....22', '122..221', '.122221.', '..1221..', '.11..11.'],
+    ['22222222', '21.11.12', '2.2222.2', '21.11.12', '22222222']
+  ];
+  const root = element('section'), canvas = element('canvas'), stats = element('p');
+  const status = element('p'), buttons = element('div');
+  root.className = 'prism';
+  canvas.width = width;
+  canvas.height = height;
+  canvas.tabIndex = design ? -1 : 0;
+  canvas.setAttribute('aria-label', 'Prism Paddle playfield');
+  status.setAttribute('role', 'status');
+  buttons.className = 'prism-controls';
+  root.append(stats, canvas, status, buttons);
+  const ctx = canvas.getContext('2d'), keys = new Set();
+  let paddle, ball, bricks, phase, score, lives, stage, previous, accumulated;
+
+  function addButton(label, handler) {
+    const button = element('button', label);
+    button.type = 'button';
+    button.disabled = design;
+    button.onclick = handler;
+    buttons.append(button);
+    return button;
+  }
+
+  const serveButton = addButton('Launch', serve);
+  const pauseButton = addButton('Pause', pause);
+  addButton('Restart', () => {
+    stage = score = 0;
+    lives = 3;
+    loadStage();
+    draw();
+    canvas.focus();
+  });
+
+  function prepareBall() {
+    paddle = width / 2;
+    ball = {x: paddle, y: paddleY - radius - 1, vx: 105, vy: -195};
+    phase = 'ready';
+    keys.clear();
+  }
+
+  function loadStage() {
+    bricks = patterns[stage].flatMap((row, y) => [...row].flatMap((hp, x) =>
+      hp === '.' ? [] : [{x: 21 + 45*x, y: 31 + 16*y, hp: Number(hp)}]));
+    prepareBall();
+  }
+
+  function serve() {
+    if (phase === 'ready') {
+      phase = 'playing';
+      previous = null;
+      accumulated = 0;
+      draw();
+      canvas.focus();
+    }
+  }
+
+  function pause() {
+    if (phase === 'playing') phase = 'paused';
+    else if (phase === 'paused') { phase = 'playing'; previous = null; }
+    else return;
+    keys.clear();
+    draw();
+    canvas.focus();
+  }
+
+  function movePaddle(x) {
+    paddle = Math.max(paddleWidth / 2, Math.min(width - paddleWidth / 2, x));
+    if (phase === 'ready') ball.x = paddle;
+  }
+
+  function step(dt) {
+    if (phase !== 'ready' && phase !== 'playing') return;
+    const direction = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
+    if (direction) movePaddle(paddle + direction * 340 * dt);
+    if (phase !== 'playing') return;
+    const oldX = ball.x, oldY = ball.y;
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+    if (ball.x < radius || ball.x > width - radius) {
+      ball.x = Math.max(radius, Math.min(width - radius, ball.x));
+      ball.vx *= -1;
+    }
+    if (ball.y < radius) {
+      ball.y = radius;
+      ball.vy = Math.abs(ball.vy);
+    }
+    if (ball.vy > 0 && oldY + radius <= paddleY && ball.y + radius >= paddleY) {
+      const impact = (ball.x - paddle) / (paddleWidth / 2 + radius);
+      if (Math.abs(impact) <= 1) {
+        const angle = impact * 1.04;
+        const speed = Math.min(415, Math.hypot(ball.vx, ball.vy) + 8);
+        ball.vx = speed * Math.sin(angle);
+        ball.vy = -speed * Math.cos(angle);
+        ball.y = paddleY - radius;
+      }
+    }
+    const hit = bricks.findIndex(({x,y}) =>
+      ball.x + radius > x && ball.x - radius < x + 43 &&
+      ball.y + radius > y && ball.y - radius < y + 14);
+    if (hit !== -1) {
+      const brick = bricks[hit];
+      if (oldY + radius <= brick.y || oldY - radius >= brick.y + 14) {
+        ball.y = ball.vy > 0 ? brick.y - radius : brick.y + 14 + radius;
+        ball.vy *= -1;
+      } else {
+        ball.x = oldX < brick.x ? brick.x - radius : brick.x + 43 + radius;
+        ball.vx *= -1;
+      }
+      brick.hp--;
+      score += brick.hp ? 5 : 20;
+      if (!brick.hp) bricks.splice(hit, 1);
+      if (!bricks.length) {
+        stage++;
+        if (stage === patterns.length) phase = 'won';
+        else loadStage();
+      }
+    }
+    if (phase === 'playing' && ball.y - radius > height) {
+      lives--;
+      if (lives) prepareBall();
+      else phase = 'lost';
+    }
+  }
+
+  function draw() {
+    ctx.fillStyle = '#101529';
+    ctx.fillRect(0, 0, width, height);
+    for (const {x,y,hp} of bricks) {
+      ctx.fillStyle = hp === 2 ? '#e8a7ff' : '#70ead7';
+      ctx.fillRect(x,y,43,14);
+      ctx.fillStyle = '#ffffff70';
+      ctx.fillRect(x+2,y+2,39,2);
+    }
+    ctx.fillStyle = '#ffca82';
+    ctx.fillRect(paddle - paddleWidth / 2, paddleY, paddleWidth, 8);
+    if (phase !== 'lost' && phase !== 'won') {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff4d9';
+      ctx.fill();
+    }
+    const summary = 'Score ' + score + '  ·  Lives ' + lives + '  ·  Stage ' + Math.min(stage+1, patterns.length) + '/' + patterns.length;
+    if (stats.textContent !== summary) stats.textContent = summary;
+    const message = {ready:'Ready to launch', paused:'Paused', won:'All stages cleared!', lost:'Game over'}[phase] ?? '';
+    if (status.textContent !== message) status.textContent = message;
+    serveButton.disabled = design || phase !== 'ready';
+    pauseButton.disabled = design || (phase !== 'playing' && phase !== 'paused');
+    pauseButton.textContent = phase === 'paused' ? 'Resume' : 'Pause';
+  }
+
+  stage = score = 0;
+  lives = 3;
+  accumulated = 0;
+  loadStage();
+  draw();
+  if (!design) {
+    root.append(element('p', '← → or move your pointer to steer · Space to launch · P to pause'));
+    canvas.addEventListener('keydown', event => {
+      if (['ArrowLeft','ArrowRight',' '].includes(event.key)) event.preventDefault();
+      if (event.key === ' ') { if (!event.repeat) serve(); }
+      else if (event.key.toLowerCase() === 'p') { if (!event.repeat) pause(); }
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') keys.add(event.key);
+    });
+    canvas.addEventListener('keyup', event => keys.delete(event.key));
+    canvas.addEventListener('blur', () => keys.clear());
+    function aim(event) {
+      if (phase !== 'ready' && phase !== 'playing') return;
+      const rect = canvas.getBoundingClientRect();
+      movePaddle((event.clientX - rect.left) / rect.width * width);
+    }
+    canvas.addEventListener('pointermove', aim);
+    canvas.addEventListener('pointerdown', event => {
+      canvas.setPointerCapture(event.pointerId);
+      canvas.focus();
+      aim(event);
+    });
+    function frame(now) {
+      if (!root.isConnected) return;
+      if (document.hidden && phase === 'playing') {
+        phase = 'paused';
+        keys.clear();
+      }
+      if (previous !== null) accumulated += Math.min(50, now - previous);
+      previous = now;
+      while (accumulated >= 8) {
+        step(.008);
+        accumulated -= 8;
+      }
+      draw();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  return root;
+}
+
+function renderNumberGame(root) {
+  function add(tag, text, parent = root) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+
+  root.className = 'number-game';
+  const modePicker = add('div');
+  modePicker.className = 'number-modes';
+  const onePlayer = add('button', 'One player', modePicker);
+  const twoPlayers = add('button', 'Two players', modePicker);
+  onePlayer.type = twoPlayers.type = 'button';
+  const scoreboard = add('div');
+  scoreboard.className = 'number-scoreboard';
+  const guesser = add('div', undefined, scoreboard);
+  add('span', 'The Guesser', guesser);
+  const guesserTotal = add('strong', '0', guesser);
+  const thinker = add('div', undefined, scoreboard);
+  const thinkerName = add('span', 'The Thinker', thinker);
+  const thinkerTotal = add('strong', '0', thinker);
+  add('p', 'A match earns the Guesser a point. A miss earns the Thinker a point. First to 10 wins.');
+  const roundLabel = add('h2');
+  const result = add('p');
+  result.setAttribute('role', 'status');
+  const form = add('form');
+  const label = add('label', undefined, form);
+  const caption = add('span', '', label);
+  const input = add('input', undefined, label);
+  input.type = 'password';
+  input.inputMode = 'numeric';
+  input.autocomplete = 'off';
+  input.required = true;
+  const error = add('p', '', form);
+  error.setAttribute('role', 'alert');
+  const submit = add('button', '', form);
+  submit.type = 'submit';
+  const next = add('button', 'Next round');
+  next.type = 'button';
+  const reset = add('button', 'Play again');
+  reset.type = 'button';
+
+  const changeMode = add('button', 'Choose mode');
+  changeMode.type = 'button';
+
+  let round = 1, guesserPoints = 0, thinkerPoints = 0, secret, phase = 'menu';
+  let solo = false;
+
+  function startRound() {
+    if (solo) {
+      secret = Math.floor(Math.random() * 10) + 1;
+      phase = 'guess';
+      result.textContent = 'The computer has chosen a secret number.';
+    } else {
+      secret = undefined;
+      phase = 'think';
+      result.textContent = round === 1 ? '' : 'Pass the device back to the Thinker.';
+    }
+    update();
+    input.focus();
+  }
+
+  function startMatch() {
+    round = 1;
+    guesserPoints = thinkerPoints = 0;
+    input.value = '';
+    error.textContent = '';
+    input.removeAttribute('aria-invalid');
+    startRound();
+  }
+
+  onePlayer.onclick = () => { solo = true; startMatch(); };
+  twoPlayers.onclick = () => { solo = false; startMatch(); };
+  changeMode.onclick = () => {
+    if (phase !== 'won') return;
+    phase = 'menu';
+    result.textContent = '';
+    update();
+    onePlayer.focus();
+  };
+
+  function update() {
+    guesserTotal.textContent = guesserPoints;
+    thinkerTotal.textContent = thinkerPoints;
+    thinkerName.textContent = solo ? 'The Thinker (Computer)' : 'The Thinker';
+    modePicker.hidden = phase !== 'menu';
+    scoreboard.hidden = phase === 'menu';
+    changeMode.hidden = phase !== 'won';
+    form.hidden = phase !== 'think' && phase !== 'guess';
+    next.hidden = phase !== 'result';
+    reset.hidden = phase !== 'won';
+    if (phase === 'menu') {
+      roundLabel.textContent = 'Choose a game mode';
+    } else if (phase === 'think') {
+      roundLabel.textContent = 'Round ' + round + ' · The Thinker';
+      caption.textContent = 'Choose a secret number from 1 to 10';
+      input.type = 'password';
+      submit.textContent = 'Lock in number';
+    } else if (phase === 'guess') {
+      roundLabel.textContent = 'Round ' + round + ' · The Guesser';
+      caption.textContent = 'Enter your guess from 1 to 10';
+      input.type = 'text';
+      submit.textContent = 'Submit guess';
+    } else {
+      roundLabel.textContent = phase === 'won' ? 'Game over' : 'Round ' + round + ' complete';
+    }
+  }
+
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (phase !== 'think' && phase !== 'guess') return;
+    const value = input.value.trim();
+    if (!/^(?:[1-9]|10)$/.test(value)) {
+      error.textContent = 'Enter a whole number from 1 to 10.';
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+      return;
+    }
+    const number = Number(value);
+    input.value = '';
+    error.textContent = '';
+    input.removeAttribute('aria-invalid');
+    if (phase === 'think') {
+      secret = number;
+      phase = 'guess';
+      result.textContent = 'Number locked. Pass the device to the Guesser.';
+      update();
+      input.focus();
+      return;
+    }
+    const matched = number === secret;
+    if (matched) guesserPoints++;
+    else thinkerPoints++;
+    const scorer = matched ? 'The Guesser' : solo ? 'The computer' : 'The Thinker';
+    const won = guesserPoints === 10 || thinkerPoints === 10;
+    result.textContent = 'The secret was ' + secret + ' and the guess was ' + number + '. '
+      + (won ? scorer + ' wins!' : scorer + ' gets a point.');
+    secret = undefined;
+    phase = won ? 'won' : 'result';
+    update();
+    (won ? reset : next).focus();
+  };
+
+  next.onclick = () => {
+    if (phase !== 'result') return;
+    round++;
+    startRound();
+  };
+
+  reset.onclick = () => {
+    if (phase !== 'won') return;
+    startMatch();
+  };
+
+  update();
+}
+
+function renderChecklist(root, widget, engine) {
+  const make = (tag, content, parent = root) => {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    parent.append(node);
+    return node;
+  };
+  root.className = 'card-tracker';
+  const form = make('form');
+  const sportLabel = make('label', 'Sport', form);
+  const selectedSport = make('select', undefined, sportLabel);
+  for (const sport of ['Baseball','Basketball','Football','Hockey','Soccer','Golf','Tennis','Racing','Wrestling','Multi-Sport']) {
+    make('option', sport, selectedSport).value = sport;
+  }
+  const add = make('button', 'Import Checklist', form);
+  add.type = 'submit';
+  make('small', 'Offline sets: 1987 Topps Baseball and 1986 Fleer Basketball Stickers.');
+  const existingLabel = make('label', 'Checklists');
+  const existing = make('select', undefined, existingLabel);
+  const status = make('p');
+  status.setAttribute('role', 'status');
+  const output = make('section');
+  const storageKey = 'panelscript-team-card-checklists-v1';
+  let data = {}, storage = true, active, request = 0;
+  try { data = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch { storage = false; }
+  const year = () => String(engine.state.get(widget.year)).trim();
+  const manufacturer = () => String(engine.state.get(widget.manufacturer)).trim();
+  function save() {
+    if (storage) {
+      try { localStorage.setItem(storageKey, JSON.stringify(data)); return; } catch { storage = false; }
+    }
+    status.textContent = 'Browser storage is unavailable. Changes last until you close or reload this app.';
+  }
+  function topps1987() {
+    const rows = [[1,"Roger Clemens RB","Boston Red Sox"],[2,"Jim Deshaies RB","Houston Astros"],[3,"Dwight Evans RB","Boston Red Sox"],[4,"Davey Lopes RB","Houston Astros"],[5,"Dave Righetti RB","New York Yankees"],[6,"Ruben Sierra RB","Texas Rangers"],[7,"Todd Worrell RB","St. Louis Cardinals"],[8,"Terry Pendleton","St. Louis Cardinals"],[9,"Jay Tibbs","Montreal Expos"],[10,"Cecil Cooper","Milwaukee Brewers"],[11,"Phil Niekro / Chris Bando / Pat Corrales LL","Cleveland Indians"],[12,"Jeff Sellers","Boston Red Sox"],[13,"Nick Esasky","Cincinnati Reds"],[14,"Dave Stewart","Oakland Athletics"],[15,"Claudell Washington","New York Yankees"],[16,"Pat Clements","Pittsburgh Pirates"],[17,"Pete O'Brien","Texas Rangers"],[18,"Dick Howser MGR","Kansas City Royals"],[19,"Matt Young","Seattle Mariners"],[20,"Gary Carter","New York Mets"],[21,"Mark Davis","San Francisco Giants"],[22,"Doug DeCinces","California Angels"],[23,"Lee Smith","Chicago Cubs"],[24,"Tony Walker","Houston Astros"],[25,"Bert Blyleven","Minnesota Twins"],[26,"Greg Brock","Los Angeles Dodgers"],[27,"Joe Cowley","Chicago White Sox"],[28,"Rick Dempsey","Baltimore Orioles"],[29,"Jimmy Key","Toronto Blue Jays"],[30,"Tim Raines","Montreal Expos"],[31,"Glenn Hubbard / Rafael Ramirez LL","Atlanta Braves"],[32,"Tim Leary","Milwaukee Brewers"],[33,"Andy Van Slyke","St. Louis Cardinals"],[34,"Jose Rijo","Oakland Athletics"],[35,"Sid Bream","Pittsburgh Pirates"],[36,"Eric King","Detroit Tigers"],[37,"Marvell Wynne","San Diego Padres"],[38,"Dennis Leonard","Kansas City Royals"],[39,"Marty Barrett","Boston Red Sox"],[40,"Dave Righetti","New York Yankees"],[41,"Bo Diaz","Cincinnati Reds"],[42,"Gary Redus","Philadelphia Phillies"],[43,"Gene Michael MGR","Chicago Cubs"],[44,"Greg Harris","Texas Rangers"],[45,"Jim Presley","Seattle Mariners"],[46,"Dan Gladden","San Francisco Giants"],[47,"Dennis Powell","Los Angeles Dodgers"],[48,"Wally Backman","New York Mets"],[49,"Terry Harper","Atlanta Braves"],[50,"Dave Smith","Houston Astros"],[51,"Mel Hall","Cleveland Indians"],[52,"Keith Atherton","Minnesota Twins"],[53,"Ruppert Jones","California Angels"],[54,"Bill Dawley","Chicago White Sox"],[55,"Tim Wallach","Montreal Expos"],[56,"George Bamberger / Charlie Moore / Jamie Cocanower LL","Milwaukee Brewers"],[57,"Scott Nielsen","New York Yankees"],[58,"Thad Bosley","Chicago Cubs"],[59,"Ken Dayley","St. Louis Cardinals"],[60,"Tony Pena","Pittsburgh Pirates"],[61,"Bobby Thigpen","Chicago White Sox"],[62,"Bobby Meacham","New York Yankees"],[63,"Fred Toliver","Philadelphia Phillies"],[64,"Harry Spilman","San Francisco Giants"],[65,"Tom Browning","Cincinnati Reds"],[66,"Marc Sullivan","Boston Red Sox"],[67,"Bill Swift","Seattle Mariners"],[68,"Tony LaRussa MGR","Oakland Athletics"],[69,"Lonnie Smith","Kansas City Royals"],[70,"Charlie Hough","Texas Rangers"],[71,"Mike Aldrete","San Francisco Giants"],[72,"Walt Terrell","Detroit Tigers"],[73,"Dave Anderson","Los Angeles Dodgers"],[74,"Dan Pasqua","New York Yankees"],[75,"Ron Darling","New York Mets"],[76,"Rafael Ramirez","Atlanta Braves"],[77,"Bryan Oelkers","Cleveland Indians"],[78,"Tom Foley","Montreal Expos"],[79,"Juan Nieves","Milwaukee Brewers"],[80,"Wally Joyner RC RCup","California Angels"],[81,"Andy Hawkins / Terry Kennedy LL","San Diego Padres"],[82,"Rob Murphy","Cincinnati Reds"],[83,"Mike Davis","Oakland Athletics"],[84,"Steve Lake","St. Louis Cardinals"],[85,"Kevin Bass","Houston Astros"],[86,"Nate Snell","Baltimore Orioles"],[87,"Mark Salas","Minnesota Twins"],[88,"Ed Wojna","San Diego Padres"],[89,"Ozzie Guillen","Chicago White Sox"],[90,"Dave Stieb","Toronto Blue Jays"],[91,"Harold Reynolds","Seattle Mariners"],[92,"Urbano Lugo","California Angels"],[93,"Jim Leyland RC MGR","Pittsburgh Pirates"],[94,"Calvin Schiraldi","Boston Red Sox"],[95,"Oddibe McDowell","Texas Rangers"],[96,"Frank Williams","San Francisco Giants"],[97,"Glenn Wilson","Philadelphia Phillies"],[98,"Bill Scherrer","Detroit Tigers"],[99,"Darryl Motley","Kansas City Royals"],[100,"Steve Garvey","San Diego Padres"],[101,"Carl Willis","Cincinnati Reds"],[102,"Paul Zuvella","New York Yankees"],[103,"Rick Aguilera","New York Mets"],[104,"Billy Sample","Atlanta Braves"],[105,"Floyd Youmans","Montreal Expos"],[106,"George Bell / Jesse Barfield LL","Toronto Blue Jays"],[107,"John Butcher","Cleveland Indians"],[108,"Jim Gantner","Milwaukee Brewers"],[109,"R.J. Reynolds","Pittsburgh Pirates"],[110,"John Tudor","St. Louis Cardinals"],[111,"Alfredo Griffin","Oakland Athletics"],[112,"Alan Ashby","Houston Astros"],[113,"Neil Allen","Chicago White Sox"],[114,"Billy Beane","Minnesota Twins"],[115,"Donnie Moore","California Angels"],[116,"Bill Russell","Los Angeles Dodgers"],[117,"Jim Beattie","Seattle Mariners"],[118,"Bobby Valentine MGR","Texas Rangers"],[119,"Ron Robinson","Cincinnati Reds"],[120,"Eddie Murray","Baltimore Orioles"],[121,"Kevin Romine","Boston Red Sox"],[122,"Jim Clancy","Toronto Blue Jays"],[123,"John Kruk","San Diego Padres"],[124,"Ray Fontenot","Minnesota Twins"],[125,"Bob Brenly","San Francisco Giants"],[126,"Mike Loynd","Texas Rangers"],[127,"Vance Law","Montreal Expos"],[128,"Checklist #1: 1-132",""],[129,"Rick Cerone","Milwaukee Brewers"],[130,"Dwight Gooden","New York Mets"],[131,"Sid Bream / Tony Pena LL","Pittsburgh Pirates"],[132,"Paul Assenmacher","Atlanta Braves"],[133,"Jose Oquendo","St. Louis Cardinals"],[134,"Rich Yett","Cleveland Indians"],[135,"Mike Easler","New York Yankees"],[136,"Ron Romanick","California Angels"],[137,"Jerry Willard","Oakland Athletics"],[138,"Roy Lee Jackson","Minnesota Twins"],[139,"Devon White","California Angels"],[140,"Bret Saberhagen","Kansas City Royals"],[141,"Herm Winningham","Montreal Expos"],[142,"Rick Sutcliffe","Chicago Cubs"],[143,"Steve Boros MGR","San Diego Padres"],[144,"Mike Scioscia","Los Angeles Dodgers"],[145,"Charlie Kerfeld","Houston Astros"],[146,"Tracy Jones","Cincinnati Reds"],[147,"Randy Niemann","New York Mets"],[148,"Dave Collins","Detroit Tigers"],[149,"Ray Searage","Chicago White Sox"],[150,"Wade Boggs","Boston Red Sox"],[151,"Mike LaCoss","San Francisco Giants"],[152,"Toby Harrah","Texas Rangers"],[153,"Duane Ward","Toronto Blue Jays"],[154,"Tom O'Malley","Baltimore Orioles"],[155,"Ed Whitson","San Diego Padres"],[156,"Bob Kearney / Phil Regan / Matt Young LL","Seattle Mariners"],[157,"Danny Darwin","Houston Astros"],[158,"Tim Teufel","New York Mets"],[159,"Ed Olwine","Atlanta Braves"],[160,"Julio Franco","Cleveland Indians"],[161,"Steve Ontiveros","Oakland Athletics"],[162,"Mike LaValliere","St. Louis Cardinals"],[163,"Kevin Gross","Philadelphia Phillies"],[164,"Sammy Khalifa","Pittsburgh Pirates"],[165,"Jeff Reardon","Montreal Expos"],[166,"Bob Boone","California Angels"],[167,"Jim Deshaies","Houston Astros"],[168,"Lou Piniella MGR","New York Yankees"],[169,"Ron Washington","Minnesota Twins"],[170,"Bo Jackson","Kansas City Royals"],[171,"Chuck Cary","Detroit Tigers"],[172,"Ron Oester","Cincinnati Reds"],[173,"Alex Trevino","Los Angeles Dodgers"],[174,"Henry Cotto","New York Yankees"],[175,"Bob Stanley","Boston Red Sox"],[176,"Steve Buechele","Texas Rangers"],[177,"Keith Moreland","Chicago Cubs"],[178,"Cecil Fielder","Toronto Blue Jays"],[179,"Bill Wegman","Milwaukee Brewers"],[180,"Chris Brown","San Francisco Giants"],[181,"Mike LaValliere / Ray Soff / Ozzie Smith LL","St. Louis Cardinals"],[182,"Lee Lacy","Baltimore Orioles"],[183,"Andy Hawkins","San Diego Padres"],[184,"Bobby Bonilla","Pittsburgh Pirates"],[185,"Roger McDowell","New York Mets"],[186,"Bruce Benedict","Atlanta Braves"],[187,"Mark Huismann","Seattle Mariners"],[188,"Tony Phillips","Oakland Athletics"],[189,"Joe Hesketh","Montreal Expos"],[190,"Jim Sundberg","Kansas City Royals"],[191,"Charles Hudson","Philadelphia Phillies"],[192,"Cory Snyder RCup","Cleveland Indians"],[193,"Roger Craig MGR","San Francisco Giants"],[194,"Kirk McCaskill","California Angels"],[195,"Mike Pagliarulo","New York Yankees"],[196,"Randy O'Neal","Detroit Tigers"],[197,"Mark Bailey","Houston Astros"],[198,"Lee Mazzilli","New York Mets"],[199,"Mariano Duncan","Los Angeles Dodgers"],[200,"Pete Rose","Cincinnati Reds"],[201,"John Cangelosi","Chicago White Sox"],[202,"Ricky Wright","Texas Rangers"],[203,"Mike Kingery","Kansas City Royals"],[204,"Sammy Stewart","Boston Red Sox"],[205,"Graig Nettles","San Diego Padres"],[206,"Frank Viola / Tim Laudner LL","Minnesota Twins"],[207,"George Frazier","Minnesota Twins"],[208,"John Shelby","Baltimore Orioles"],[209,"Rick Schu","Philadelphia Phillies"],[210,"Lloyd Moseby","Toronto Blue Jays"],[211,"John Morris","St. Louis Cardinals"],[212,"Mike Fitzgerald","Montreal Expos"],[213,"Randy Myers","New York Mets"],[214,"Omar Moreno","Atlanta Braves"],[215,"Mark Langston","Seattle Mariners"],[216,"B.J. Surhoff","Milwaukee Brewers"],[217,"Chris Codiroli","Oakland Athletics"],[218,"Sparky Anderson MGR","Detroit Tigers"],[219,"Cecilio Guante","Pittsburgh Pirates"],[220,"Joe Carter","Cleveland Indians"],[221,"Vern Ruhle","California Angels"],[222,"Denny Walling","Houston Astros"],[223,"Charlie Leibrandt","Kansas City Royals"],[224,"Wayne Tolleson","New York Yankees"],[225,"Mike Smithson","Minnesota Twins"],[226,"Max Venable","Cincinnati Reds"],[227,"Jamie Moyer","Chicago Cubs"],[228,"Curt Wilkerson","Texas Rangers"],[229,"Mike Birkbeck","Milwaukee Brewers"],[230,"Don Baylor","Boston Red Sox"],[231,"Bob Brenly / Jim Gott LL","San Francisco Giants"],[232,"Reggie Williams","Los Angeles Dodgers"],[233,"Russ Morman","Chicago White Sox"],[234,"Pat Sheridan","Detroit Tigers"],[235,"Alvin Davis","Seattle Mariners"],[236,"Tommy John","New York Yankees"],[237,"Jim Morrison","Pittsburgh Pirates"],[238,"Bill Krueger","Oakland Athletics"],[239,"Juan Espino","New York Yankees"],[240,"Steve Balboni","Kansas City Royals"],[241,"Danny Heep","New York Mets"],[242,"Rick Mahler","Atlanta Braves"],[243,"Whitey Herzog MGR","St. Louis Cardinals"],[244,"Dickie Noles","Cleveland Indians"],[245,"Willie Upshaw","Toronto Blue Jays"],[246,"Jim Dwyer","Baltimore Orioles"],[247,"Jeff Reed","Minnesota Twins"],[248,"Gene Walter","San Diego Padres"],[249,"Jim Pankovits","Houston Astros"],[250,"Teddy Higuera","Milwaukee Brewers"],[251,"Rob Wilfong","California Angels"],[252,"Denny Martinez","Montreal Expos"],[253,"Eddie Milner","Cincinnati Reds"],[254,"Bob Tewksbury","New York Yankees"],[255,"Juan Samuel","Philadelphia Phillies"],[256,"George Brett / Frank White LL","Kansas City Royals"],[257,"Bob Forsch","St. Louis Cardinals"],[258,"Steve Yeager","Seattle Mariners"],[259,"Mike Greenwell","Boston Red Sox"],[260,"Vida Blue","San Francisco Giants"],[261,"Ruben Sierra","Texas Rangers"],[262,"Jim Winn","Pittsburgh Pirates"],[263,"Stan Javier","Oakland Athletics"],[264,"Checklist #2: 133-264",""],[265,"Darrell Evans","Detroit Tigers"],[266,"Jeff Hamilton","Los Angeles Dodgers"],[267,"Howard Johnson","New York Mets"],[268,"Pat Corrales MGR","Cleveland Indians"],[269,"Cliff Speck","Atlanta Braves"],[270,"Jody Davis","Chicago Cubs"],[271,"Mike Brown","Seattle Mariners"],[272,"Andres Galarraga","Montreal Expos"],[273,"Gene Nelson","Chicago White Sox"],[274,"Jeff Hearron","Toronto Blue Jays"],[275,"LaMarr Hoyt","San Diego Padres"],[276,"Jackie Gutierrez","Baltimore Orioles"],[277,"Juan Agosto","Minnesota Twins"],[278,"Gary Pettis","California Angels"],[279,"Dan Plesac","Milwaukee Brewers"],[280,"Jeffrey Leonard","San Francisco Giants"],[281,"Pete Rose LL","Cincinnati Reds"],[282,"Jeff Calhoun","Houston Astros"],[283,"Doug Drabek","New York Yankees"],[284,"John Moses","Seattle Mariners"],[285,"Dennis Boyd","Boston Red Sox"],[286,"Mike Woodard","San Francisco Giants"],[287,"Dave Von Ohlen","Oakland Athletics"],[288,"Tito Landrum","St. Louis Cardinals"],[289,"Bob Kipper","Pittsburgh Pirates"],[290,"Leon Durham","Chicago Cubs"],[291,"Mitch Williams","Texas Rangers"],[292,"Franklin Stubbs","Los Angeles Dodgers"],[293,"Bob Rodgers MGR","Montreal Expos"],[294,"Steve Jeltz","Philadelphia Phillies"],[295,"Len Dykstra","New York Mets"],[296,"Andres Thomas RC RCup","Atlanta Braves"],[297,"Don Schulze","Cleveland Indians"],[298,"Larry Herndon","Detroit Tigers"],[299,"Joel Davis","Chicago White Sox"],[300,"Reggie Jackson","California Angels"],[301,"Luis Aquino","Toronto Blue Jays"],[302,"Bill Schroeder","Milwaukee Brewers"],[303,"Juan Berenguer","San Francisco Giants"],[304,"Phil Garner MG","Houston Astros"],[305,"John Franco","Cincinnati Reds"],[306,"Rich Gedman / John McNamara / Tom Seaver LL","Boston Red Sox"],[307,"Lee Guetterman","Seattle Mariners"],[308,"Don Slaught","Texas Rangers"],[309,"Mike Young","Baltimore Orioles"],[310,"Frank Viola","Minnesota Twins"],[311,"Rickey Henderson TBTC","Oakland Athletics"],[312,"Reggie Jackson TBTC","New York Yankees"],[313,"Roberto Clemente TBTC","Pittsburgh Pirates"],[314,"Carl Yastrzemski TBTC","Boston Red Sox"],[315,"Maury Wills TBTC","Los Angeles Dodgers"],[316,"Brian Fisher","New York Yankees"],[317,"Clint Hurdle","St. Louis Cardinals"],[318,"Jim Fregosi MGR","Chicago White Sox"],[319,"Greg Swindell","Cleveland Indians"],[320,"Barry Bonds","Pittsburgh Pirates"],[321,"Mike Laga","St. Louis Cardinals"],[322,"Chris Bando","Cleveland Indians"],[323,"Al Newman","Montreal Expos"],[324,"Dave Palmer","Atlanta Braves"],[325,"Garry Templeton","San Diego Padres"],[326,"Mark Gubicza","Kansas City Royals"],[327,"Dale Sveum","Milwaukee Brewers"],[328,"Bob Welch","Los Angeles Dodgers"],[329,"Ron Roenicke","Philadelphia Phillies"],[330,"Mike Scott","Houston Astros"],[331,"Gary Carter / Darryl Strawberry LL","New York Mets"],[332,"Joe Price","Cincinnati Reds"],[333,"Ken Phelps","Seattle Mariners"],[334,"Ed Correa","Texas Rangers"],[335,"Candy Maldonado","San Francisco Giants"],[336,"Allan Anderson","Minnesota Twins"],[337,"Darrell Miller","California Angels"],[338,"Tim Conroy","St. Louis Cardinals"],[339,"Donnie Hill","Oakland Athletics"],[340,"Roger Clemens","Boston Red Sox"],[341,"Mike Brown","Pittsburgh Pirates"],[342,"Bob James","Chicago White Sox"],[343,"Hal Lanier MGR","Houston Astros"],[344,"Joe Niekro VAR","New York Yankees"],[345,"Andre Dawson","Montreal Expos"],[346,"Shawon Dunston","Chicago Cubs"],[347,"Mickey Brantley","Seattle Mariners"],[348,"Carmelo Martinez","San Diego Padres"],[349,"Storm Davis","Baltimore Orioles"],[350,"Keith Hernandez","New York Mets"],[351,"Gene Garber","Atlanta Braves"],[352,"Mike Felder","Milwaukee Brewers"],[353,"Ernie Camacho","Cleveland Indians"],[354,"Jamie Quirk","Kansas City Royals"],[355,"Don Carman","Philadelphia Phillies"],[356,"Ed Brinkman / Julio Cruz LL","Chicago White Sox"],[357,"Steve Fireovid","Seattle Mariners"],[358,"Sal Butera","Cincinnati Reds"],[359,"Doug Corbett","California Angels"],[360,"Pedro Guerrero","Los Angeles Dodgers"],[361,"Mark Thurmond","Detroit Tigers"],[362,"Luis Quinones","San Francisco Giants"],[363,"Jose Guzman","Texas Rangers"],[364,"Randy Bush","Minnesota Twins"],[365,"Rick Rhoden","Pittsburgh Pirates"],[366,"Mark McGwire","Oakland Athletics"],[367,"Jeff Lahti","St. Louis Cardinals"],[368,"John McNamara MGR","Boston Red Sox"],[369,"Brian Dayett","Chicago Cubs"],[370,"Fred Lynn","Baltimore Orioles"],[371,"Mark Eichhorn","Toronto Blue Jays"],[372,"Jerry Mumphrey","Chicago Cubs"],[373,"Jeff Dedmon","Atlanta Braves"],[374,"Glenn Hoffman","Boston Red Sox"],[375,"Ron Guidry","New York Yankees"],[376,"Scott Bradley","Seattle Mariners"],[377,"John Henry Johnson","Milwaukee Brewers"],[378,"Rafael Santana","New York Mets"],[379,"John Russell","Philadelphia Phillies"],[380,"Rich Gossage","San Diego Padres"],[381,"Buck Rodgers / Mike Fitzgerald LL","Montreal Expos"],[382,"Rudy Law","Kansas City Royals"],[383,"Ron Davis","Chicago Cubs"],[384,"Johnny Grubb","Detroit Tigers"],[385,"Orel Hershiser","Los Angeles Dodgers"],[386,"Dickie Thon","Houston Astros"],[387,"T.R. Bryden","California Angels"],[388,"Geno Petralli","Texas Rangers"],[389,"Jeff D. Robinson","San Francisco Giants"],[390,"Gary Matthews","Chicago Cubs"],[391,"Jay Howell","Oakland Athletics"],[392,"Checklist #3: 265-396",""],[393,"Pete Rose MGR","Cincinnati Reds"],[394,"Mike Bielecki","Pittsburgh Pirates"],[395,"Damaso Garcia","Toronto Blue Jays"],[396,"Tim Lollar","Boston Red Sox"],[397,"Greg Walker","Chicago White Sox"],[398,"Brad Havens","Baltimore Orioles"],[399,"Curt Ford","St. Louis Cardinals"],[400,"George Brett","Kansas City Royals"],[401,"Billy Joe Robidoux","Milwaukee Brewers"],[402,"Mike Trujillo","Seattle Mariners"],[403,"Jerry Royster MG","San Diego Padres"],[404,"Doug Sisk","New York Mets"],[405,"Brook Jacoby","Cleveland Indians"],[406,"Rickey Henderson / Don Mattingly LL","New York Yankees"],[407,"Jim Acker","Atlanta Braves"],[408,"John Mizerock","Houston Astros"],[409,"Milt Thompson","Philadelphia Phillies"],[410,"Fernando Valenzuela","Los Angeles Dodgers"],[411,"Darnell Coles","Detroit Tigers"],[412,"Eric Davis","Cincinnati Reds"],[413,"Moose Haas","Oakland Athletics"],[414,"Joe Orsulak","Pittsburgh Pirates"],[415,"Bobby Witt","Texas Rangers"],[416,"Tom Nieto","Montreal Expos"],[417,"Pat Perry","St. Louis Cardinals"],[418,"Dick Williams MGR","Seattle Mariners"],[419,"Mark Portugal","Minnesota Twins"],[420,"Will Clark","San Francisco Giants"],[421,"Jose DeLeon","Chicago White Sox"],[422,"Jack Howell","California Angels"],[423,"Jaime Cocanower","Milwaukee Brewers"],[424,"Chris Speier","Chicago Cubs"],[425,"Tom Seaver","Boston Red Sox"],[426,"Floyd Rayford","Baltimore Orioles"],[427,"Edwin Nunez","Seattle Mariners"],[428,"Bruce Bochy MG","San Diego Padres"],[429,"Tim Pyznarski","San Diego Padres"],[430,"Mike Schmidt","Philadelphia Phillies"],[431,"Alex Trevino / Greg Mayberry / Ron Perranowski LL","Los Angeles Dodgers"],[432,"Jim Slaton","Detroit Tigers"],[433,"Ed Hearn","New York Mets"],[434,"Mike Fischlin","New York Yankees"],[435,"Bruce Sutter","Atlanta Braves"],[436,"Andy Allanson RC RCup","Cleveland Indians"],[437,"Ted Power","Cincinnati Reds"],[438,"Kelly Downs","San Francisco Giants"],[439,"Karl Best","Seattle Mariners"],[440,"Willie McGee","St. Louis Cardinals"],[441,"Dave Leiper","Oakland Athletics"],[442,"Mitch Webster","Montreal Expos"],[443,"John Felske MGR","Philadelphia Phillies"],[444,"Jeff Russell","Texas Rangers"],[445,"Dave Lopes","Houston Astros"],[446,"Chuck Finley","California Angels"],[447,"Bill Almon","Pittsburgh Pirates"],[448,"Chris Bosio","Milwaukee Brewers"],[449,"Pat Dodson","Boston Red Sox"],[450,"Kirby Puckett","Minnesota Twins"],[451,"Joe Sambito","Boston Red Sox"],[452,"Dave Henderson","Boston Red Sox"],[453,"Scott Terry","Cincinnati Reds"],[454,"Luis Salazar","Chicago White Sox"],[455,"Mike Boddicker","Baltimore Orioles"],[456,"Keith Atherton / Tony La Russa / Carney Lansford / Mickey Tettleton LL","Oakland Athletics"],[457,"Len Matuszek","Los Angeles Dodgers"],[458,"Kelly Gruber","Toronto Blue Jays"],[459,"Dennis Eckersley","Chicago Cubs"],[460,"Darryl Strawberry","New York Mets"],[461,"Craig McMurtry","Atlanta Braves"],[462,"Scott Fletcher","Texas Rangers"],[463,"Tom Candiotti","Cleveland Indians"],[464,"Butch Wynegar","New York Yankees"],[465,"Todd Worrell RCup","St. Louis Cardinals"],[466,"Kal Daniels","Cincinnati Reds"],[467,"Randy St. Claire","Montreal Expos"],[468,"George Bamberger MGR","Milwaukee Brewers"],[469,"Mike Diaz","Pittsburgh Pirates"],[470,"Dave Dravecky","San Diego Padres"],[471,"Ronn Reynolds","Philadelphia Phillies"],[472,"Bill Doran","Houston Astros"],[473,"Steve Farr","Kansas City Royals"],[474,"Jerry Narron MG","California Angels"],[475,"Scott Garrelts","San Francisco Giants"],[476,"Danny Tartabull RCup","Seattle Mariners"],[477,"Ken Howell","Los Angeles Dodgers"],[478,"Tim Laudner","Minnesota Twins"],[479,"Bob Sebra","Montreal Expos"],[480,"Jim Rice","Boston Red Sox"],[481,"Von Hayes / Juan Samuel / Glenn Wilson LL","Philadelphia Phillies"],[482,"Daryl Boston","Chicago White Sox"],[483,"Dwight Lowry","Detroit Tigers"],[484,"Jim Traber","Baltimore Orioles"],[485,"Tony Fernandez","Toronto Blue Jays"],[486,"Otis Nixon","Cleveland Indians"],[487,"Dave Gumpert","Chicago Cubs"],[488,"Ray Knight","New York Mets"],[489,"Bill Gullickson","Cincinnati Reds"],[490,"Dale Murphy","Atlanta Braves"],[491,"Ron Karkovice","Chicago White Sox"],[492,"Mike Heath","Detroit Tigers"],[493,"Tom Lasorda MGR","Los Angeles Dodgers"],[494,"Barry Jones","Pittsburgh Pirates"],[495,"Gorman Thomas","Milwaukee Brewers"],[496,"Bruce Bochte","Oakland Athletics"],[497,"Dale Mohorcic","Texas Rangers"],[498,"Bob Kearney","Seattle Mariners"],[499,"Bruce Ruffin RC RCup","Philadelphia Phillies"],[500,"Don Mattingly","New York Yankees"],[501,"Craig Lefferts","San Diego Padres"],[502,"Dick Schofield","California Angels"],[503,"Larry Andersen","Houston Astros"],[504,"Mickey Hatcher","Minnesota Twins"],[505,"Bryn Smith","Montreal Expos"],[506,"Rich Bordi / Earl Weaver / Rick Dempsey LL","Baltimore Orioles"],[507,"Dave Stapleton","Boston Red Sox"],[508,"Scott Bankhead","Kansas City Royals"],[509,"Enos Cabell","Los Angeles Dodgers"],[510,"Tom Henke","Toronto Blue Jays"],[511,"Steve Lyons","Chicago White Sox"],[512,"Dave Magadan","New York Mets"],[513,"Carmen Castillo","Cleveland Indians"],[514,"Orlando Mercado MG","Texas Rangers"],[515,"Willie Hernandez","Detroit Tigers"],[516,"Ted Simmons","Atlanta Braves"],[517,"Mario Soto","Cincinnati Reds"],[518,"Gene Mauch MGR","California Angels"],[519,"Curt Young","Oakland Athletics"],[520,"Jack Clark","St. Louis Cardinals"],[521,"Rick Reuschel","Pittsburgh Pirates"],[522,"Checklist #4: 397-528",""],[523,"Earnie Riles","Milwaukee Brewers"],[524,"Bob Shirley","New York Yankees"],[525,"Phil Bradley","Seattle Mariners"],[526,"Roger Mason","San Francisco Giants"],[527,"Jim Wohlford","Montreal Expos"],[528,"Ken Dixon","Baltimore Orioles"],[529,"Alvaro Espinoza","Minnesota Twins"],[530,"Tony Gwynn","San Diego Padres"],[531,"Yogi Berra / Hal Lanier / Denis Menke / Gene Tenace LL","Houston Astros"],[532,"Jeff Stone","Philadelphia Phillies"],[533,"Argenis Salazar","Kansas City Royals"],[534,"Scott Sanderson","Chicago Cubs"],[535,"Tony Armas","Boston Red Sox"],[536,"Terry Mulholland","San Francisco Giants"],[537,"Rance Mulliniks","Toronto Blue Jays"],[538,"Tom Niedenfuer","Los Angeles Dodgers"],[539,"Reid Nichols","Chicago White Sox"],[540,"Terry Kennedy","San Diego Padres"],[541,"Rafael Belliard","Pittsburgh Pirates"],[542,"Ricky Horton","St. Louis Cardinals"],[543,"Dave Johnson MGR","New York Mets"],[544,"Zane Smith","Atlanta Braves"],[545,"Buddy Bell","Cincinnati Reds"],[546,"Mike Morgan","Seattle Mariners"],[547,"Rob Deer","Milwaukee Brewers"],[548,"Bill Mooneyham","Oakland Athletics"],[549,"Bob Melvin","San Francisco Giants"],[550,"Pete Incaviglia RC RCup","Texas Rangers"],[551,"Frank Wills","Cleveland Indians"],[552,"Larry Sheets","Baltimore Orioles"],[553,"Mike Maddux","Philadelphia Phillies"],[554,"Buddy Biancalana","Kansas City Royals"],[555,"Dennis Rasmussen","New York Yankees"],[556,"Bob Boone / Marcel Lachemann / Mike Witt LL","California Angels"],[557,"John Cerutti","Toronto Blue Jays"],[558,"Greg Gagne","Minnesota Twins"],[559,"Lance McCullers","San Diego Padres"],[560,"Glenn Davis","Houston Astros"],[561,"Rey Quinones","Seattle Mariners"],[562,"Bryan Clutterbuck","Milwaukee Brewers"],[563,"John Stefero","Baltimore Orioles"],[564,"Larry McWilliams","Pittsburgh Pirates"],[565,"Dusty Baker MG","Oakland Athletics"],[566,"Tim Hulett","Chicago White Sox"],[567,"Greg Mathews","St. Louis Cardinals"],[568,"Earl Weaver MGR","Baltimore Orioles"],[569,"Wade Rowdon","Cincinnati Reds"],[570,"Sid Fernandez","New York Mets"],[571,"Ozzie Virgil","Atlanta Braves"],[572,"Pete Ladd","Seattle Mariners"],[573,"Hal McRae MG","Kansas City Royals"],[574,"Manny Lee","Toronto Blue Jays"],[575,"Pat Tabler","Cleveland Indians"],[576,"Frank Pastore","Minnesota Twins"],[577,"Dann Bilardello","Montreal Expos"],[578,"Billy Hatcher","Houston Astros"],[579,"Rick Burleson","California Angels"],[580,"Mike Krukow","San Francisco Giants"],[581,"Ron Cey / Steve Trout LL","Chicago Cubs"],[582,"Bruce Berenyi","New York Mets"],[583,"Junior Ortiz","Pittsburgh Pirates"],[584,"Ron Kittle","New York Yankees"],[585,"Scott Bailes","Cleveland Indians"],[586,"Ben Oglivie","Milwaukee Brewers"],[587,"Eric Plunk","Oakland Athletics"],[588,"Wallace Johnson","Montreal Expos"],[589,"Steve Crawford","Boston Red Sox"],[590,"Vince Coleman","St. Louis Cardinals"],[591,"Spike Owen","Boston Red Sox"],[592,"Chris Welsh","Cincinnati Reds"],[593,"Chuck Tanner MGR","Atlanta Braves"],[594,"Rick Anderson","New York Mets"],[595,"Keith Hernandez AS","New York Mets"],[596,"Steve Sax AS","Los Angeles Dodgers"],[597,"Mike Schmidt AS","Philadelphia Phillies"],[598,"Ozzie Smith AS","St. Louis Cardinals"],[599,"Tony Gwynn AS","San Diego Padres"],[600,"Dave Parker AS","Cincinnati Reds"],[601,"Darryl Strawberry AS","New York Mets"],[602,"Gary Carter AS","New York Mets"],[603,"Dwight Gooden AS","New York Mets"],[604,"Fernando Valenzuela AS","Los Angeles Dodgers"],[605,"Todd Worrell AS","St. Louis Cardinals"],[606,"Don Mattingly AS","New York Yankees"],[607,"Tony Bernazard AS","Cleveland Indians"],[608,"Wade Boggs AS","Boston Red Sox"],[609,"Cal Ripken, Jr. AS","Baltimore Orioles"],[610,"Jim Rice AS","Boston Red Sox"],[611,"Kirby Puckett AS","Minnesota Twins"],[612,"George Bell AS","Toronto Blue Jays"],[613,"Lance Parrish AS","Detroit Tigers"],[614,"Roger Clemens AS","Boston Red Sox"],[615,"Teddy Higuera AS","Milwaukee Brewers"],[616,"Dave Righetti AS","New York Yankees"],[617,"Al Nipper","Boston Red Sox"],[618,"Tom Kelly MGR","Minnesota Twins"],[619,"Jerry Reed","Seattle Mariners"],[620,"Jose Canseco RCup","Oakland Athletics"],[621,"Danny Cox","St. Louis Cardinals"],[622,"Glenn Braggs","Milwaukee Brewers"],[623,"Kurt Stillwell","Cincinnati Reds"],[624,"Tim Burke","Montreal Expos"],[625,"Mookie Wilson","New York Mets"],[626,"Joel Skinner","New York Yankees"],[627,"Ken Oberkfell","Atlanta Braves"],[628,"Bob Walk","Pittsburgh Pirates"],[629,"Larry Parrish","Texas Rangers"],[630,"John Candelaria","California Angels"],[631,"Sparky Anderson / Willie Hernandez LL","Detroit Tigers"],[632,"Rob Woodward","Boston Red Sox"],[633,"Jose Uribe","San Francisco Giants"],[634,"Rafael Palmeiro","Chicago Cubs"],[635,"Ken Schrom","Cleveland Indians"],[636,"Darren Daulton","Philadelphia Phillies"],[637,"Bip Roberts","San Diego Padres"],[638,"Rich Bordi","Baltimore Orioles"],[639,"Gerald Perry","Atlanta Braves"],[640,"Mark Clear","Milwaukee Brewers"],[641,"Domingo Ramos","Seattle Mariners"],[642,"Al Pulido","New York Yankees"],[643,"Ron Shepherd","Toronto Blue Jays"],[644,"John Denny","Cincinnati Reds"],[645,"Dwight Evans","Boston Red Sox"],[646,"Mike Mason","Texas Rangers"],[647,"Tom Lawless","St. Louis Cardinals"],[648,"Barry Larkin","Cincinnati Reds"],[649,"Mickey Tettleton","Oakland Athletics"],[650,"Hubie Brooks","Montreal Expos"],[651,"Benny Distefano","Pittsburgh Pirates"],[652,"Terry Forster","California Angels"],[653,"Kevin Mitchell","New York Mets"],[654,"Checklist #5: 529-660",""],[655,"Jesse Barfield","Toronto Blue Jays"],[656,"Bobby Valentine / Ricky Wright LL","Texas Rangers"],[657,"Tom Waddell","Cleveland Indians"],[658,"Robby Thompson RC RCup","San Francisco Giants"],[659,"Aurelio Lopez","Houston Astros"],[660,"Bob Horner","Atlanta Braves"],[661,"Lou Whitaker","Detroit Tigers"],[662,"Frank DiPino","Chicago Cubs"],[663,"Cliff Johnson","Toronto Blue Jays"],[664,"Mike Marshall","Los Angeles Dodgers"],[665,"Rod Scurry","New York Yankees"],[666,"Von Hayes","Philadelphia Phillies"],[667,"Ron Hassey","Chicago White Sox"],[668,"Juan Bonilla","Baltimore Orioles"],[669,"Bud Black","Kansas City Royals"],[670,"Jose Cruz","Houston Astros"],[671,"Ray Soff ERR (No \"D*\" before copyright line","St. Louis Cardinals"],[672,"Chili Davis","San Francisco Giants"],[673,"Don Sutton","California Angels"],[674,"Bill Campbell","Detroit Tigers"],[675,"Ed Romero","Boston Red Sox"],[676,"Charlie Moore","Milwaukee Brewers"],[677,"Bob Grich","California Angels"],[678,"Carney Lansford","Oakland Athletics"],[679,"Kent Hrbek","Minnesota Twins"],[680,"Ryne Sandberg","Chicago Cubs"],[681,"George Bell","Toronto Blue Jays"],[682,"Jerry Reuss","Los Angeles Dodgers"],[683,"Gary Roenicke","New York Yankees"],[684,"Kent Tekulve","Philadelphia Phillies"],[685,"Jerry Hairston","Chicago White Sox"],[686,"Doyle Alexander","Atlanta Braves"],[687,"Alan Trammell","Detroit Tigers"],[688,"Juan Beniquez","Baltimore Orioles"],[689,"Darrell Porter","Texas Rangers"],[690,"Dane Iorg","San Diego Padres"],[691,"Dave Parker","Cincinnati Reds"],[692,"Frank White","Kansas City Royals"],[693,"Terry Puhl","Houston Astros"],[694,"Phil Niekro","Cleveland Indians"],[695,"Chico Walker","Chicago Cubs"],[696,"Gary Lucas","California Angels"],[697,"Ed Lynch","Chicago Cubs"],[698,"Ernie Whitt","Toronto Blue Jays"],[699,"Ken Landreaux","Los Angeles Dodgers"],[700,"Dave Bergman","Detroit Tigers"],[701,"Willie Randolph","New York Yankees"],[702,"Greg Gross","Philadelphia Phillies"],[703,"Dave Schmidt","Chicago White Sox"],[704,"Jesse Orosco","New York Mets"],[705,"Bruce Hurst","Boston Red Sox"],[706,"Rick Manning","Milwaukee Brewers"],[707,"Bob McClure","Montreal Expos"],[708,"Scott McGregor","Baltimore Orioles"],[709,"Dave Kingman","Oakland Athletics"],[710,"Gary Gaetti","Minnesota Twins"],[711,"Ken Griffey, Sr.","Atlanta Braves"],[712,"Don Robinson","Pittsburgh Pirates"],[713,"Tom Brookens","Detroit Tigers"],[714,"Dan Quisenberry","Kansas City Royals"],[715,"Bob Dernier","Chicago Cubs"],[716,"Rick Leach","Toronto Blue Jays"],[717,"Ed Vande Berg","Los Angeles Dodgers"],[718,"Steve Carlton","Chicago White Sox"],[719,"Tom Hume","Philadelphia Phillies"],[720,"Rich Dotson","Chicago White Sox"],[721,"Tom Herr","St. Louis Cardinals"],[722,"Bob Knepper","Houston Astros"],[723,"Brett Butler","Cleveland Indians"],[724,"Greg Minton","San Francisco Giants"],[725,"George Hendrick","California Angels"],[726,"Frank Tanana","Detroit Tigers"],[727,"Mike Moore","Seattle Mariners"],[728,"Tippy Martinez","Baltimore Orioles"],[729,"Tom Paciorek","Texas Rangers"],[730,"Eric Show","San Diego Padres"],[731,"Dave Concepcion","Cincinnati Reds"],[732,"Manny Trillo","Chicago Cubs"],[733,"Bill Caudill","Toronto Blue Jays"],[734,"Bill Madlock","Los Angeles Dodgers"],[735,"Rickey Henderson","New York Yankees"],[736,"Steve Bedrosian","Philadelphia Phillies"],[737,"Floyd Bannister","Chicago White Sox"],[738,"Jorge Orta","Kansas City Royals"],[739,"Chet Lemon","Detroit Tigers"],[740,"Rich Gedman","Boston Red Sox"],[741,"Paul Molitor","Milwaukee Brewers"],[742,"Andy McGaffigan","Montreal Expos"],[743,"Dwayne Murphy","Oakland Athletics"],[744,"Roy Smalley","Minnesota Twins"],[745,"Glenn Hubbard","Atlanta Braves"],[746,"Bob Ojeda","New York Mets"],[747,"Johnny Ray","Pittsburgh Pirates"],[748,"Mike Flanagan","Baltimore Orioles"],[749,"Ozzie Smith","St. Louis Cardinals"],[750,"Steve Trout","Chicago Cubs"],[751,"Garth Iorg","Toronto Blue Jays"],[752,"Dan Petry","Detroit Tigers"],[753,"Rick Honeycutt","Los Angeles Dodgers"],[754,"Dave LaPoint","San Diego Padres"],[755,"Luis Aguayo","Philadelphia Phillies"],[756,"Carlton Fisk","Chicago White Sox"],[757,"Nolan Ryan","Houston Astros"],[758,"Tony Bernazard","Cleveland Indians"],[759,"Joel Youngblood","San Francisco Giants"],[760,"Mike Witt","California Angels"],[761,"Greg Pryor","Kansas City Royals"],[762,"Gary Ward","Texas Rangers"],[763,"Tim Flannery","San Diego Padres"],[764,"Bill Buckner","Boston Red Sox"],[765,"Kirk Gibson","Detroit Tigers"],[766,"Don Aase","Baltimore Orioles"],[767,"Ron Cey","Chicago Cubs"],[768,"Dennis Lamp","Toronto Blue Jays"],[769,"Steve Sax","Los Angeles Dodgers"],[770,"Dave Winfield","New York Yankees"],[771,"Shane Rawley","Philadelphia Phillies"],[772,"Harold Baines","Chicago White Sox"],[773,"Robin Yount","Milwaukee Brewers"],[774,"Wayne Krenchicki","Montreal Expos"],[775,"Joaquin Andujar","Oakland Athletics"],[776,"Tom Brunansky","Minnesota Twins"],[777,"Chris Chambliss","Atlanta Braves"],[778,"Jack Morris","Detroit Tigers"],[779,"Craig Reynolds","Houston Astros"],[780,"Andre Thornton","Cleveland Indians"],[781,"Atlee Hammaker","San Francisco Giants"],[782,"Brian Downing","California Angels"],[783,"Willie Wilson","Kansas City Royals"],[784,"Cal Ripken, Jr.","Baltimore Orioles"],[785,"Terry Francona","Chicago Cubs"],[786,"Jimy Williams MGR","Toronto Blue Jays"],[787,"Alejandro Pena","Los Angeles Dodgers"],[788,"Tim Stoddard","New York Yankees"],[789,"Dan Schatzeder","Philadelphia Phillies"],[790,"Julio Cruz","Chicago White Sox"],[791,"Lance Parrish","Detroit Tigers"],[792,"Checklist #6: 661-792",""]];
+    return {
+      id: '1987-topps-baseball',
+      name: 'Topps Baseball',
+      cards: rows.map(([number, player, team]) => ({
+        id: String(number), number: String(number), player, team
+      }))
+    };
+  }
+  function starter() {
+    return {
+      id: '1986-fleer-basketball-stickers',
+      name: 'Fleer Basketball Stickers',
+      cards: [
+        ['Kareem Abdul-Jabbar', 'Los Angeles Lakers'],
+        ['Larry Bird', 'Boston Celtics'],
+        ['Adrian Dantley', 'Utah Jazz'],
+        ['Alex English', 'Denver Nuggets'],
+        ['Julius Erving', 'Philadelphia 76ers'],
+        ['Patrick Ewing', 'New York Knicks'],
+        ['Magic Johnson', 'Los Angeles Lakers'],
+        ['Michael Jordan', 'Chicago Bulls'],
+        ['Akeem Olajuwon', 'Houston Rockets'],
+        ['Isiah Thomas', 'Detroit Pistons'],
+        ['Dominique Wilkins', 'Atlanta Hawks']
+      ].map(([player, team], index) => ({
+        id: String(index + 1), number: String(index + 1), player, team
+      }))
+    };
+  }
+  async function api(path, parameters) {
+    if (location.protocol === 'about:' || location.protocol === 'file:') {
+      throw Error('For online sets, launch Start Checklist.command with a Trading Card API token.');
+    }
+    const response = await fetch(path + '?' + new URLSearchParams(parameters));
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || 'The card service is unavailable.');
+    return result;
+  }
+  function remember(list, selectedYear) {
+    const prior = new Map((data[list.id]?.cards || []).map(card => [card.id, card.owned]));
+    data[list.id] = {year: selectedYear, name: list.name, cards: list.cards.map(card => ({
+      ...card, owned: prior.get(card.id) || false
+    }))};
+    options(list.id);
+    status.textContent = 'Imported ' + list.cards.length + ' cards.';
+    save();
+  }
+  function show() {
+    output.replaceChildren();
+    const list = data[active];
+    if (!list) return;
+    const summary = make('h2', undefined, output);
+    const groups = new Map();
+    for (const card of list.cards) {
+      const teams = card.teams?.length ? card.teams : [card.team || 'No team listed'];
+      for (const team of teams) {
+        if (!groups.has(team)) groups.set(team, []);
+        groups.get(team).push(card);
+      }
+    }
+    const counts = [], boxes = [];
+    function refresh() {
+      for (const [check, card] of boxes) check.checked = card.owned;
+      summary.textContent = list.year + ' ' + list.name + ' · ' + list.cards.filter(c => c.owned).length + '/' + list.cards.length + ' owned';
+      for (const [team, cards, heading] of counts) {
+        heading.textContent = team + ' · ' + cards.filter(c => c.owned).length + '/' + cards.length;
+      }
+    }
+    for (const [team, cards] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+      const group = make('details', undefined, output);
+      const heading = make('summary', undefined, group);
+      counts.push([team, cards, heading]);
+      for (const card of cards) {
+        const row = make('label', undefined, group);
+        row.className = 'card-row';
+        const check = make('input', undefined, row);
+        check.type = 'checkbox';
+        boxes.push([check, card]);
+        make('span', (card.number ? '#' + card.number + ' ' : '') + card.player + (card.variant ? ' · ' + card.variant : ''), row);
+        check.onchange = () => { card.owned = check.checked; save(); refresh(); };
+      }
+    }
+    refresh();
+  }
+  const matches = new Map();
+  function options(selection) {
+    existing.replaceChildren();
+    make('option', 'Choose a checklist', existing).value = '';
+    for (const [key, list] of matches) make('option', list.name, existing).value = key;
+    for (const [key, list] of Object.entries(data)) {
+      if (!matches.has(key)) make('option', list.year + ' ' + list.name, existing).value = key;
+    }
+    active = selection || '';
+    existing.value = active;
+    show();
+  }
+  async function load(match, selectedYear, ticket) {
+    if (data[match.id]?.cards.length) {
+      options(match.id);
+      status.textContent = 'Opened your saved checklist.';
+      return;
+    }
+    status.textContent = 'Importing ' + match.name + '…';
+    const result = await api('/api/cards', {id: match.id});
+    if (ticket !== request) return;
+    if (!result.length) throw Error('The provider has no cards listed for this set.');
+    remember({...match, cards: result}, selectedYear);
+  }
+  existing.onchange = async () => {
+    const key = existing.value;
+    const ticket = ++request;
+    add.disabled = false;
+    options(key);
+    status.textContent = '';
+    if (!key || data[key]) return;
+    const match = matches.get(key);
+    try { await load(match, match.year, ticket); }
+    catch (error) { if (ticket === request) status.textContent = error.message; }
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const ticket = ++request;
+    add.disabled = true;
+    matches.clear();
+    options();
+    try {
+      const selectedYear = year(), sport = selectedSport.value, maker = manufacturer();
+      if (!/^\d{4}$/.test(selectedYear) || !maker) throw Error('Enter a four-digit year and a manufacturer.');
+      if (selectedYear === '1987' && sport === 'Baseball' && /^topps(?: company)?$/i.test(maker)) {
+        remember(topps1987(), selectedYear);
+        return;
+      }
+      if (selectedYear === '1986' && sport === 'Basketball' && /^fleer(?: corp(?:oration)?\.?)?$/i.test(maker)) {
+        remember(starter(), selectedYear);
+        return;
+      }
+      status.textContent = 'Finding matching sets…';
+      const results = await api('/api/sets', {year: selectedYear, sport, manufacturer: maker});
+      if (ticket !== request) return;
+      if (!results.length) throw Error('No matching sets were found in the catalog.');
+      for (const result of results) matches.set(result.id, {...result, year: selectedYear});
+      options(results[0].id);
+      await load(results[0], selectedYear, ticket);
+    } catch (error) {
+      if (ticket === request) status.textContent = error.message;
+    } finally {
+      if (ticket === request) add.disabled = false;
+    }
+  };
+  options();
+  return () => {};
+}
+</script><script>function element(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function panelDesktop(design) {
+  const root = element('section');
+  root.className = 'paneldesk';
+  if (design) {
+    root.append(element('h2', 'PanelDesk'), element('p', 'Open Run app to launch the desktop.'));
+    return root;
+  }
+
+  const storeKey = 'paneldesk-files-v1';
+  const limit = 1024 * 1024;
+  const seedApp = 'app "Counter"\nstate n = 0\ntext total "Count: " + n\nbutton add "Add one" -> bump\naction bump\n  set n = n + 1\nend\n';
+  let files = [{path:'/Documents', kind:'folder'}, {path:'/Programs', kind:'folder'},
+    {path:'/Programs/Counter.panel', kind:'file', body:seedApp}];
+  let persistence = 'Browser storage';
+  try {
+    const saved = localStorage.getItem(storeKey);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.every(entry => entry && typeof entry.path === 'string' &&
+        (entry.kind === 'folder' || (entry.kind === 'file' && typeof entry.body === 'string')))) files = parsed;
+    }
+    const probe = storeKey + '-check';
+    localStorage.setItem(probe, '1');
+    localStorage.removeItem(probe);
+  } catch { persistence = 'This session only'; }
+  const bytes = list => new TextEncoder().encode(JSON.stringify(list)).length;
+  const tasks = new Map();
+  const layers = element('div'), tabs = element('div'), notices = element('p');
+  const dock = element('nav'), launchers = element('div'), mast = element('header');
+  const menu = element('div');
+  let order = 1, focused, refreshFiles, refreshTasks, refreshResources;
+  layers.className = 'pd-windows';
+  tabs.className = 'pd-tabs';
+  menu.className = 'pd-menu';
+  menu.hidden = true;
+  launchers.className = 'pd-launchers';
+  notices.className = 'pd-notices';
+  notices.setAttribute('role', 'status');
+  const time = element('span');
+  mast.append(element('strong', 'PanelDesk'), time);
+  const updateClock = () => { time.textContent = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); };
+  updateClock();
+  const clock = setInterval(() => {
+    if (!root.isConnected) clearInterval(clock);
+    else updateClock();
+  }, 15000);
+  const labelButton = (label, action) => {
+    const node = element('button', label);
+    node.type = 'button';
+    node.onclick = action;
+    return node;
+  };
+  const desktopButton = labelButton('Apps', () => {
+    menu.hidden = !menu.hidden;
+    if (!menu.hidden) {
+      appLinks.replaceChildren();
+      for (const file of files.filter(entry => entry.kind === 'file' && /\.panel$/i.test(entry.path))) {
+        appLinks.append(labelButton('Run ' + basename(file.path), () => { closeMenu(); launch(file); }));
+      }
+    }
+    desktopButton.setAttribute('aria-expanded', String(!menu.hidden));
+  });
+  desktopButton.setAttribute('aria-expanded', 'false');
+  dock.append(desktopButton, tabs);
+  root.append(mast, launchers, layers, menu, dock, notices);
+
+  function alertUser(message) {
+    notices.textContent = message;
+  }
+
+  function commit(next) {
+    const encoded = JSON.stringify(next);
+    if (bytes(next) > limit) { alertUser('Workspace is full. Export files and remove some before saving.'); return false; }
+    if (persistence === 'Browser storage') {
+      try { localStorage.setItem(storeKey, encoded); }
+      catch { persistence = 'This session only'; alertUser('Browser storage is unavailable. Changes are kept for this session.'); }
+    }
+    files = next;
+    refreshFiles?.();
+    refreshResources?.();
+    return true;
+  }
+
+  function focusTask(task) {
+    task.window.hidden = false;
+    task.window.style.zIndex = String(++order);
+    focused = task.id;
+    repaintTasks(false);
+  }
+
+  function repaintTasks(refresh = true) {
+    tabs.replaceChildren();
+    for (const task of tasks.values()) {
+      const tab = labelButton(task.title, () => focusTask(task));
+      tab.setAttribute('aria-pressed', String(task.id === focused && !task.window.hidden));
+      tabs.append(tab);
+    }
+    if (refresh) { refreshTasks?.(); refreshResources?.(); }
+  }
+
+  function closeTask(task) {
+    task.cleanup?.();
+    task.window.remove();
+    tasks.delete(task.id);
+    if (focused === task.id) focused = [...tasks.values()].filter(item => !item.window.hidden)
+      .sort((a,b) => Number(b.window.style.zIndex) - Number(a.window.style.zIndex))[0]?.id;
+    repaintTasks();
+  }
+
+  function openWindow(id, title, fill, kind = 'Built-in', isApp = false) {
+    if (tasks.has(id)) { focusTask(tasks.get(id)); return; }
+    if (tasks.size >= 10) { alertUser('Ten apps are open. Close one to open another.'); return; }
+    const pane = element('section'), bar = element('div'), content = element('div');
+    pane.className = 'pd-window';
+    pane.setAttribute('aria-label', title);
+    bar.className = 'pd-windowbar';
+    content.className = 'pd-content';
+    const task = {id,title,window:pane,kind};
+    const hide = labelButton('−', () => {
+      pane.hidden = true;
+      if (focused === id) focused = [...tasks.values()].filter(item => !item.window.hidden)
+        .sort((a,b) => Number(b.window.style.zIndex) - Number(a.window.style.zIndex))[0]?.id;
+      repaintTasks();
+    });
+    hide.setAttribute('aria-label', 'Minimize ' + title);
+    const close = labelButton('×', () => closeTask(task));
+    close.setAttribute('aria-label', 'Close ' + title);
+    bar.append(element('strong', title), hide);
+    if (isApp) {
+      pane.setAttribute('data-app-window', '');
+      let maximized = true;
+      const resize = labelButton('Restore size', () => setMaximized(!maximized));
+      resize.setAttribute('data-window-resize', '');
+      function setMaximized(value) {
+        maximized = value;
+        pane.setAttribute('data-maximized', String(value));
+        resize.textContent = value ? 'Restore size' : 'Maximize';
+      }
+      setMaximized(true);
+      const full = labelButton('Full screen', async () => {
+        if (document.fullscreenElement === pane) {
+          await document.exitFullscreen();
+          return;
+        }
+        setMaximized(true);
+        try { await pane.requestFullscreen(); }
+        catch { alertUser('Full screen is unavailable in this browser. The app is maximized in PanelDesk.'); }
+      });
+      full.setAttribute('aria-label', 'Toggle full screen for ' + title);
+      bar.append(resize, full);
+    }
+    bar.append(close);
+    pane.append(bar, content);
+    const offset = layers.clientWidth >= 550 ? 16 + tasks.size % 4 * 22 : 0;
+    pane.style.left = offset + 'px';
+    pane.style.top = 12 + tasks.size % 3 * 12 + 'px';
+    pane.style.maxHeight = 'calc(100% - 38px)';
+    pane.addEventListener('pointerdown', () => focusTask(task));
+    bar.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || event.target.closest('button') ||
+          pane.getAttribute('data-maximized') === 'true' || document.fullscreenElement === pane) return;
+      const dx = event.clientX - pane.offsetLeft, dy = event.clientY - pane.offsetTop;
+      bar.setPointerCapture(event.pointerId);
+      bar.onpointermove = move => {
+        pane.style.left = Math.max(0, Math.min(layers.clientWidth - pane.offsetWidth, move.clientX - dx)) + 'px';
+        pane.style.top = Math.max(0, Math.min(layers.clientHeight - pane.offsetHeight, move.clientY - dy)) + 'px';
+      };
+      bar.onlostpointercapture = () => { bar.onpointermove = null; };
+    });
+    layers.append(pane);
+    tasks.set(id, task);
+    fill(content, task);
+    focusTask(task);
+    refreshTasks?.();
+    refreshResources?.();
+  }
+
+  const parent = path => path.slice(0, path.lastIndexOf('/')) || '/';
+  const basename = path => path.slice(path.lastIndexOf('/') + 1);
+  const child = (path, name) => (path === '/' ? '' : path) + '/' + name;
+  const validName = name => name && name !== '.' && name !== '..' && !/[\/\\\x00-\x1f]/.test(name) && name.length <= 100;
+
+  function addFile(directory, name, kind, body = '') {
+    if (!validName(name)) { alertUser('Enter a name of 1–100 characters without slashes.'); return; }
+    const path = child(directory, name);
+    if (files.some(file => file.path === path)) { alertUser('That name is already used in this folder.'); return; }
+    const entry = kind === 'folder' ? {path,kind} : {path,kind,body};
+    return commit([...files, entry]) ? entry : undefined;
+  }
+
+  function exportFile(file) {
+    const url = URL.createObjectURL(new Blob([file.body], {type:'text/plain'}));
+    const link = element('a');
+    link.href = url;
+    link.download = basename(file.path);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function launch(file) {
+    let compiled;
+    try { compiled = PanelScript.compile(file.body); }
+    catch (error) { alertUser(basename(file.path) + ' · ' + error.message); return; }
+    if (compiled.widgets.some(widget => widget.kind === 'desktop')) {
+      alertUser('Open desktop projects in PanelScript Studio.');
+      return;
+    }
+    openWindow('app:' + file.path, compiled.title, panel => {
+      const frame = element('iframe');
+      frame.title = compiled.title;
+      frame.setAttribute('sandbox','allow-scripts');
+      const css = document.querySelector('style').textContent;
+      const engine = document.getElementById('language').textContent;
+      const widgets = document.getElementById('pd-apps').textContent;
+      const script = 'const host = document.getElementById("canvas");' +
+        element.toString() + '\n' + renderApp.toString() + '\n' +
+        'const project = PanelScript.compile(' + JSON.stringify(file.body).replace(/</g, '\\u003c') + ');' +
+        'renderApp(host, project, PanelScript.start(project));';
+      frame.srcdoc = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
+        '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'">' +
+        '<style>' + css + '</style><main id="canvas" class="pd-app-canvas"></main><script>' +
+        engine + '\n' + widgets + '\n' + script + '<' + '/script>';
+      panel.append(frame);
+      alertUser('Opened ' + basename(file.path));
+    }, 'Sandboxed PanelScript', true);
+  }
+
+  function edit(file) {
+    openWindow('edit:' + file.path, basename(file.path), panel => {
+      const editor = element('textarea');
+      editor.setAttribute('aria-label','File contents');
+      editor.value = file.body;
+      const save = labelButton('Save', () => {
+        if (!files.some(entry => entry.path === file.path)) { alertUser('This file was removed.'); return; }
+        if (commit(files.map(entry => entry.path === file.path ? {...entry,body:editor.value} : entry))) {
+          alertUser('Saved ' + basename(file.path));
+        }
+      });
+      panel.append(save, editor);
+    });
+  }
+
+  function fileManager() {
+    openWindow('files','Files', (panel, task) => {
+      let directory = '/';
+      const path = element('p'), list = element('div'), tools = element('div'), input = element('input');
+      input.type = 'file';
+      input.accept = '.txt,.md,.json,.csv,.panel,text/plain';
+      input.hidden = true;
+      const up = labelButton('Up', () => { directory = parent(directory); show(); });
+      tools.className = 'pd-actions';
+      function add(kind) {
+        const name = prompt(kind === 'folder' ? 'Folder name' : 'File name', kind === 'file' ? 'Note.txt' : '');
+        if (name === null) return;
+        const file = addFile(directory, name.trim(), kind);
+        if (file?.kind === 'file') edit(file);
+      }
+
+      input.onchange = async () => {
+        const selected = input.files[0], destination = directory;
+        input.value = '';
+        if (!selected) return;
+        if (selected.size > limit) { alertUser('Choose a text file under 1 MiB.'); return; }
+        try {
+          const body = await selected.text();
+          if (!root.isConnected || !task.window.isConnected) return;
+          if (destination !== '/' && !files.some(file => file.path === destination && file.kind === 'folder')) {
+            alertUser('The destination folder was removed.'); return;
+          }
+          if (body.includes(String.fromCharCode(0))) { alertUser('Choose a text file or a .panel project.'); return; }
+          const entry = addFile(destination, selected.name, 'file', body);
+          if (entry) alertUser('Imported ' + selected.name);
+        } catch { alertUser('Could not read the selected file.'); }
+      };
+      function show() {
+        if (directory !== '/' && !files.some(file => file.path === directory)) directory = '/';
+        path.textContent = directory;
+        up.disabled = directory === '/';
+        list.replaceChildren();
+        const children = files.filter(file => parent(file.path) === directory).sort((a,b) =>
+          a.kind.localeCompare(b.kind) * -1 || a.path.localeCompare(b.path));
+        if (!children.length) list.append(element('p','This folder is empty.'));
+        for (const file of children) {
+          const row = element('div');
+          row.className = 'pd-row';
+          if (file.kind === 'folder') row.append(labelButton(basename(file.path) + '/', () => { directory = file.path; show(); }));
+          else {
+            row.append(labelButton(basename(file.path), () => edit(file)));
+            if (/\.panel$/i.test(file.path)) row.append(labelButton('Run', () => launch(file)));
+            row.append(labelButton('Download', () => exportFile(file)));
+          }
+          row.append(labelButton('Delete', () => {
+            if (files.some(entry => parent(entry.path) === file.path)) {
+              alertUser('Empty the folder before deleting it.'); return;
+            }
+            if (!confirm('Delete ' + basename(file.path) + '?')) return;
+            for (const id of ['edit:' + file.path, 'app:' + file.path]) {
+              if (tasks.has(id)) closeTask(tasks.get(id));
+            }
+            commit(files.filter(entry => entry.path !== file.path));
+          }));
+          list.append(row);
+        }
+      }
+      tools.append(up,labelButton('New folder', () => add('folder')), labelButton('New text file', () => add('file')),
+        labelButton('Import text / .panel', () => input.click()));
+      panel.append(tools,input,path,list);
+      refreshFiles = show;
+      task.cleanup = () => { refreshFiles = undefined; };
+      show();
+    });
+  }
+
+  function taskManager() {
+    openWindow('tasks','Task Monitor', (panel, task) => {
+      refreshTasks = () => {
+        panel.replaceChildren(element('p', tasks.size + ' of 10 window slots in use'));
+        for (const entry of tasks.values()) {
+          const row = element('div');
+          row.className = 'pd-row';
+          row.append(element('span', entry.title + ' · ' + (entry.window.hidden ? 'Minimized' : 'Open') + ' · ' + entry.kind),
+            labelButton('End task', () => closeTask(entry)));
+          panel.append(row);
+        }
+      };
+      task.cleanup = () => { refreshTasks = undefined; };
+    });
+  }
+
+  function resources() {
+    openWindow('resources','System', (panel, task) => {
+      refreshResources = () => {
+        const usage = element('progress');
+        usage.max = limit;
+        usage.value = bytes(files);
+        usage.setAttribute('aria-label','Workspace storage usage');
+        panel.replaceChildren(
+          element('p', 'Logical CPU threads reported by browser · ' + (navigator.hardwareConcurrency || 'Unavailable')),
+          element('p', 'Device RAM estimate · ' + (navigator.deviceMemory ? navigator.deviceMemory + ' GB' : 'Unavailable')),
+          element('p', 'Display · ' + screen.width + ' × ' + screen.height + ' CSS pixels'),
+          element('p', 'Workspace storage · ' + Math.ceil(bytes(files)/1024) + ' KiB / 1 MiB · ' + persistence),
+          usage,
+          element('p', 'PanelScript apps run in sandboxed frames. Files enter through the browser file picker and leave through Downloads.'),
+          element('p', 'Your operating system controls hardware, physical memory, native programs, accounts, and updates.'));
+      };
+      task.cleanup = () => { refreshResources = undefined; };
+    });
+  }
+
+  function closeMenu() {
+    menu.hidden = true;
+    desktopButton.setAttribute('aria-expanded', 'false');
+  }
+
+  for (const [name, icon, open] of [['Files','▤',fileManager],['Task Monitor','▥',taskManager],['System','◉',resources]]) {
+    const action = () => {
+      closeMenu();
+      open();
+    };
+    const tile = labelButton(name, action);
+    const glyph = element('span',icon);
+    glyph.setAttribute('aria-hidden','true');
+    tile.prepend(glyph);
+    launchers.append(tile);
+    menu.append(labelButton(name,action));
+  }
+  const appLinks = element('div');
+  appLinks.className = 'pd-app-links';
+  menu.append(appLinks);
+  return root;
+}
+function renderApp(parent, compiled, engine, decorate) {
+  parent.replaceChildren(element('h1', compiled.title));
+  const updates = [];
+  const refresh = () => updates.forEach(update => update());
+  for (const widget of compiled.widgets) {
+    const box = element('div');
+    box.className = 'widget';
+    const {kind, expr, label, target, handler} = widget;
+    let control;
+    if (kind === 'fallingblocks') control = fallingBlocks(Boolean(decorate));
+    else if (kind === 'brickbreaker') control = brickBreaker(Boolean(decorate));
+    else if (kind === 'numbergame' || kind === 'checklist') {
+      control = element('section');
+      if (decorate) control.textContent = kind === 'numbergame' ? 'Number game' : 'Team Card Checklist';
+      else if (kind === 'numbergame') renderNumberGame(control);
+      else renderChecklist(control, widget, engine);
+    } else if (kind === 'input') {
+      control = element('label', label);
+      const field = element('input');
+      field.type = 'text';
+      field.addEventListener('input', () => {
+        engine.state.set(target, field.value);
+        refresh();
+      });
+      updates.push(() => {
+        const value = String(engine.state.get(target));
+        if (field.value !== value) field.value = value;
+      });
+      control.append(field);
+    } else if (kind === 'divider') control = element('hr');
+    else if (kind === 'desktop') control = panelDesktop(Boolean(decorate));
+    else {
+      control = element({heading:'h2', text:'p', button:'button'}[kind]);
+      updates.push(() => { control.textContent = engine.value(expr); });
+      if (kind === 'button') control.onclick = () => { engine.invoke(handler); refresh(); };
+    }
+    box.append(control);
+    if (decorate) {
+      if ('tabIndex' in control) control.tabIndex = -1;
+      if (kind === 'input') control.lastChild.tabIndex = -1;
+      decorate(box, widget);
+    }
+    parent.append(box);
+  }
+  refresh();
+}
+const program = PanelScript.compile("# Open with the included PanelDesk edition of PanelScript Studio.\napp \"PanelDesk\"\ndesktop workspace\n"); document.title = program.title;
+renderApp(document.getElementById("canvas"), program, PanelScript.start(program));</script></html>

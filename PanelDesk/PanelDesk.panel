@@ -1,0 +1,3 @@
+# Open with the included PanelDesk edition of PanelScript Studio.
+app "PanelDesk"
+desktop workspace

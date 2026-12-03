@@ -41,3 +41,9 @@ An original PanelScript falling-block game with keyboard and on-screen controls.
 An original PanelScript brick-breaker with three stages, three lives, and keyboard, mouse, and touch controls.
 
 [Game guide and download](./Prism-Paddle/README.md)
+
+## PanelDesk 1.2
+
+An offline PanelScript desktop with a file manager, sandboxed app launcher, and task monitor. Programs open maximized, with a full-screen option.
+
+[Project guide and download](./PanelDesk/README.md)
