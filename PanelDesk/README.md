@@ -9,3 +9,11 @@ Unzip and open **Open-PanelDesk.html** in your browser. In **Files**, import a `
 Version 1.3 adds Relay Defense and Neon Rally alongside Cascade Blocks, Prism Paddle, Guess A Number, Scoreboard, and Team Card Checklist. The checklist supports offline sets and keeps checkmarks while its window is open.
 
 When updating, back up imported files, then replace **Open-PanelDesk.html** at its existing path and reopen it in the same browser. The included **PanelScript-Studio.html** opens the editable desktop project. See the [included guide](./Read-Me.txt).
+
+## Auto-launch patch for Mac
+
+[Download PanelDesk-Auto-Launch-Patch.zip](./PanelDesk-Auto-Launch-Patch.zip?raw=true)
+
+Unzip the patch, open **Apply-PanelDesk-Patch.command**, and select your existing PanelDesk folder. Reload **Open-PanelDesk.html** in the same browser. Compatible projects now launch when you import them through **Files**.
+
+The patch updates your existing HTML files in place and creates backups. It uses the app components already supported by your PanelDesk build.
