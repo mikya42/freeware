@@ -44,9 +44,9 @@ An original PanelScript brick-breaker with three stages, three lives, and keyboa
 
 [Game guide and download](./Prism-Paddle/README.md)
 
-## PanelDesk 1.3
+## PanelDesk 1.3 App Bundle
 
-An offline PanelScript desktop with a file manager, sandboxed app launcher, and task monitor. Programs open maximized, with a full-screen option.
+An offline PanelScript desktop with a file manager, sandboxed app launcher, and task monitor. The bundle includes seven preinstalled projects and opens compatible new imports automatically. Programs open maximized, with a full-screen option.
 
 [Project guide and download](./PanelDesk/README.md)
 

@@ -1456,8 +1456,15 @@ function panelDesktop(design) {
   const storeKey = 'paneldesk-files-v1';
   const limit = 1024 * 1024;
   const seedApp = 'app "Counter"\nstate n = 0\ntext total "Count: " + n\nbutton add "Add one" -> bump\naction bump\n  set n = n + 1\nend\n';
-  let files = [{path:'/Documents', kind:'folder'}, {path:'/Programs', kind:'folder'},
-    {path:'/Programs/Counter.panel', kind:'file', body:seedApp}];
+  const packagedApps = [{"path": "/Programs/Scoreboard.panel", "kind": "file", "body": "# Edit the canvas or change these lines.\napp \"Scoreboard\"\n\nstate team = \"Home\"\nstate score = 0\n\nheading welcome \"Game day\"\ninput teamName \"Team name\" => team\ntext total team + \" scored \" + score\ndivider rule\nbutton point \"Add point\" -> addPoint\nbutton clear \"Reset score\" -> reset\n\naction addPoint\n  set score = score + 1\nend\n\naction reset\n  set score = 0\nend\n"}, {"path": "/Programs/Guess-A-Number.panel", "kind": "file", "body": "app \"Guess A Number Between One And Ten\"\n\n# Two players share this screen. The numbergame component runs the match.\nnumbergame match\n"}, {"path": "/Programs/Team-Card-Checklist.panel", "kind": "file", "body": "app \"Team Card Checklist\"\nstate year = \"\"\nstate manufacturer = \"\"\ninput releaseYear \"Year\" => year\ninput maker \"Manufacturer\" => manufacturer\nchecklist collection year manufacturer\n"}, {"path": "/Programs/Cascade-Blocks.panel", "kind": "file", "body": "# Open this project in the included PanelScript Studio.\napp \"Cascade Blocks\"\nfallingblocks board\n"}, {"path": "/Programs/Prism-Paddle.panel", "kind": "file", "body": "app \"Prism Paddle\"\nbrickbreaker arena\n"}, {"path": "/Programs/Relay-Defense.panel", "kind": "file", "body": "app \"Relay Defense\"\nrelayshooter sector\n"}, {"path": "/Programs/Neon-Rally.panel", "kind": "file", "body": "app \"Neon Rally\"\nrally court\n"}];
+  const programsFolder = {path:'/Programs',kind:'folder'};
+  const defaults = [{path:'/Documents',kind:'folder'}, programsFolder,
+    {path:'/Programs/Counter.panel',kind:'file',body:seedApp}, ...packagedApps];
+  const bytes = list => new TextEncoder().encode(JSON.stringify(list)).length;
+  const bundleKey = 'paneldesk-programs-bundle-1.3';
+  let files = defaults;
+  const retiredFile = entry => entry.kind === 'file' && /(?:^|\/)Harbor-Chess\.panel$/i.test(entry.path);
+  const retiredBackupKey = 'paneldesk-retired-harbor-chess-v1';
   let persistence = 'Browser storage';
   try {
     const saved = localStorage.getItem(storeKey);
@@ -1469,8 +1476,30 @@ function panelDesktop(design) {
     const probe = storeKey + '-check';
     localStorage.setItem(probe, '1');
     localStorage.removeItem(probe);
+    const retired = files.filter(retiredFile);
+    if (retired.length) {
+      const backup = JSON.parse(localStorage.getItem(retiredBackupKey) || '[]');
+      for (const entry of retired) {
+        if (!backup.some(saved=>saved.path===entry.path && saved.body===entry.body)) backup.push(entry);
+      }
+      localStorage.setItem(retiredBackupKey,JSON.stringify(backup));
+      files=files.filter(entry=>!retiredFile(entry));
+      localStorage.setItem(storeKey,JSON.stringify(files));
+    }
+    if (!localStorage.getItem(bundleKey)) {
+      const existingFolder=files.find(entry=>entry.path===programsFolder.path);
+      if (!existingFolder || existingFolder.kind==='folder') {
+        const additions=packagedApps.filter(app=>!files.some(entry=>entry.path===app.path ||
+          (entry.kind==='file' && entry.path.split('/').at(-1)===app.path.split('/').at(-1) && entry.body===app.body)));
+        const merged=existingFolder ? [...files,...additions] : [...files,programsFolder,...additions];
+        if (bytes(merged)<=limit) {
+          files=merged;
+          localStorage.setItem(storeKey,JSON.stringify(files));
+          localStorage.setItem(bundleKey,'1');
+        }
+      }
+    }
   } catch { persistence = 'This session only'; }
-  const bytes = list => new TextEncoder().encode(JSON.stringify(list)).length;
   const tasks = new Map();
   const layers = element('div'), tabs = element('div'), notices = element('p');
   const dock = element('nav'), launchers = element('div'), mast = element('header');
@@ -1716,7 +1745,10 @@ function panelDesktop(design) {
           }
           if (body.includes(String.fromCharCode(0))) { alertUser('Choose a text file or a .panel project.'); return; }
           const entry = addFile(destination, selected.name, 'file', body);
-          if (entry) alertUser('Imported ' + selected.name);
+          if (entry) {
+            if (/\.panel$/i.test(entry.path)) launch(entry);
+            else alertUser('Imported ' + selected.name);
+          }
         } catch { alertUser('Could not read the selected file.'); }
       };
       function show() {
