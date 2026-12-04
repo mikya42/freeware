@@ -98,3 +98,9 @@ FUN OS 0.4 loads standalone FEX1 apps from its FAT16 data disk. NASM Workbench i
 A color alien-wave shooter for the UTM terminal, with arrow-key controls, destructible barriers, a tighter and slower alien formation, and armed UFO flybys.
 
 [UTM download, controls, and source](./FUN-OS-0.5.3/README.md)
+
+## FUN OS 0.6.1 and the self-hosting assembler
+
+The native two-pass assembler supports forward and local labels, additive expressions, and additional 32-bit x86 instructions. It can rebuild itself inside FUN OS and produce a byte-for-byte identical second native build.
+
+[Download the UTM bundle and follow the self-hosting walkthrough](./FUN-OS-0.6.1/README.md) · [Read the wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.1-and-the-Self%E2%80%90Hosting-Assembler)
