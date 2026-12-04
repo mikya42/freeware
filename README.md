@@ -80,3 +80,9 @@ An original PanelScript paddle game with a computer opponent and local two-playe
 A bootable hobby operating system for UTM with a built-in paddle game against the computer. Type `pong` in the FUN OS terminal to play.
 
 [UTM download, source, and screenshots](./FUN-OS-0.2/README.md)
+
+## FUN OS 0.3
+
+A bootable x86 hobby OS for UTM with hardware interrupts, memory allocation, ring-3 tasks, read-only FAT16 access, and Paddle Rally.
+
+[UTM download, source, and command guide](./FUN-OS-0.3/README.md)

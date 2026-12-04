@@ -1,0 +1,171 @@
+/* Primary IDE slave, 28-bit LBA. This driver implements only sector reads. */
+static int ata_ready(u8 required)
+{
+    for (unsigned tries = 0; tries < 100000; ++tries) {
+        u8 status = inb(0x1f7);
+        if (!status || status == 255)
+            return 0;
+        if (status & 0x80)
+            continue;
+        if (!required)
+            return !(status & 8);
+        if (status & 0x21)
+            return 0;
+        if (status & required)
+            return 1;
+    }
+    return 0;
+}
+
+static int read_sector(u32 lba, u8 *sector)
+{
+    if (lba >= (1u << 28))
+        return 0;
+    outb(0x1f6, 0xf0 | (lba >> 24));
+    for (unsigned i = 0; i < 4; ++i)
+        inb(0x3f6);
+    if (!ata_ready(0))
+        return 0;
+    outb(0x3f6, 2); /* Poll the controller with ATA interrupts masked. */
+    outb(0x1f2, 1);
+    outb(0x1f3, lba);
+    outb(0x1f4, lba >> 8);
+    outb(0x1f5, lba >> 16);
+    outb(0x1f7, 0x20);
+    for (unsigned i = 0; i < 4; ++i)
+        inb(0x3f6);
+    if (!ata_ready(8))
+        return 0;
+    for (unsigned i = 0; i < 512; i += 2) {
+        u16 word;
+        __asm__ volatile ("inw %%dx, %%ax" : "=a"(word) : "d"((u16)0x1f0));
+        sector[i] = word;
+        sector[i+1] = word >> 8;
+    }
+    return 1;
+}
+
+static u32 le16(const u8 *p)
+{
+    return p[0] | (u32)p[1] << 8;
+}
+
+static u32 le32(const u8 *p)
+{
+    return le16(p) | le16(p + 2) << 16;
+}
+
+static u8 sector[512];
+struct fat_volume {
+    u32 fat, root, data, entries, clusters, per_cluster;
+};
+
+static int fat_mount(struct fat_volume *volume)
+{
+    if (!read_sector(0, sector) || le16(sector + 510) != 0xaa55 ||
+        le16(sector + 11) != 512)
+        return 0;
+    u32 spc = sector[13], reserved = le16(sector + 14);
+    u32 fats = sector[16], entries = le16(sector + 17), spf = le16(sector + 22);
+    u32 total = le16(sector + 19);
+    if (!total)
+        total = le32(sector + 32);
+    if (!spc || (spc & (spc - 1)) || !reserved || !fats || !spf || !entries ||
+        total >= (1u << 28))
+        return 0;
+    u32 root = reserved + fats * spf;
+    u32 data = root + (entries + 15) / 16;
+    if (data >= total)
+        return 0;
+    u32 clusters = (total - data) / spc;
+    if (clusters < 4085 || clusters >= 65525 || clusters + 2 > spf * 256)
+        return 0;
+    *volume = (struct fat_volume){reserved, root, data, entries, clusters, spc};
+    return 1;
+}
+
+static void short_name(char *name, const u8 *entry)
+{
+    unsigned n = 0;
+    for (unsigned i = 0; i < 8 && entry[i] != ' '; ++i)
+        name[n++] = entry[i];
+    if (entry[8] != ' ') {
+        name[n++] = '.';
+        for (unsigned i = 8; i < 11 && entry[i] != ' '; ++i)
+            name[n++] = entry[i];
+    }
+    name[n] = 0;
+}
+
+static char uppercase(char c)
+{
+    return c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c;
+}
+
+static int same_name(const char *a, const char *b)
+{
+    while (*a && uppercase(*a) == uppercase(*b)) {
+        ++a;
+        ++b;
+    }
+    return uppercase(*a) == uppercase(*b);
+}
+
+static int fat_print(const struct fat_volume *vol, u32 cluster, u32 size)
+{
+    for (unsigned visited = 0; size && visited < vol->clusters; ++visited) {
+        if (cluster < 2 || cluster >= vol->clusters + 2 || cluster >= 0xfff0)
+            return 0;
+        u32 data = vol->data + (cluster - 2) * vol->per_cluster;
+        for (unsigned s = 0; size && s < vol->per_cluster; ++s) {
+            if (!read_sector(data + s, sector))
+                return 0;
+            for (unsigned i = 0; size && i < 512; ++i, --size) {
+                u8 c = sector[i];
+                if (c != '\r')
+                    put(c == '\n' || (c >= 32 && c <= 126) ? c : '.');
+            }
+        }
+        if (size) {
+            if (!read_sector(vol->fat + cluster / 256, sector))
+                return 0;
+            cluster = le16(sector + (cluster % 256) * 2);
+        }
+    }
+    return size == 0;
+}
+
+static void fat_command(const char *file)
+{
+    struct fat_volume volume;
+    if (!fat_mount(&volume)) {
+        print("No readable FAT16 volume on the primary IDE slave.\n");
+        return;
+    }
+    for (unsigned i = 0; i < volume.entries; ++i) {
+        if (i % 16 == 0 && !read_sector(volume.root + i / 16, sector)) {
+            print("Directory read failed.\n");
+            return;
+        }
+        const u8 *entry = sector + i % 16 * 32;
+        if (!entry[0])
+            break;
+        if (entry[0] == 0xe5 || (entry[11] & 0x18))
+            continue;
+        char name[13];
+        short_name(name, entry);
+        u32 size = le32(entry + 28);
+        if (file) {
+            if (same_name(name, file)) {
+                if (!fat_print(&volume, le16(entry + 26), size))
+                    print("\nFile read failed.");
+                put('\n');
+                return;
+            }
+        } else {
+            print(name); print("  "); print_number(size); print(" bytes\n");
+        }
+    }
+    if (file)
+        print("File not found.\n");
+}
