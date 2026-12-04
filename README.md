@@ -86,3 +86,9 @@ A bootable hobby operating system for UTM with a built-in paddle game against th
 A bootable x86 hobby OS for UTM with hardware interrupts, memory allocation, ring-3 tasks, read-only FAT16 access, and Paddle Rally.
 
 [UTM download, source, and command guide](./FUN-OS-0.3/README.md)
+
+## FUN OS 0.4 and NASM Workbench
+
+FUN OS 0.4 loads standalone FEX1 apps from its FAT16 data disk. NASM Workbench is a desktop editor for writing and assembling those apps and raw binaries.
+
+[Download FUN OS 0.4 and read the FEX1 guide](./FUN-OS-0.4/README.md) · [Get NASM Workbench](./NASM-Workbench/README.md)
