@@ -25,3 +25,5 @@ The patch updates your existing HTML files in place and creates backups. It uses
 Unzip the patch, open **Apply-Harbor-Chess-Patch.command**, and choose the existing PanelDesk 1.3 folder. Reload **Open-PanelDesk.html** in the same browser and click **Run** beside **Harbor-Chess.panel**. If you previously installed the auto-launch patch, newly imported compatible projects still open automatically.
 
 ![Harbor Chess running inside PanelDesk 1.3](./harbor-chess-screenshot.png)
+
+For equal-sized chessboard squares, apply the [Harbor Chess Equal-Squares Patch](../Harbor-Chess/README.md#equal-squares-patch-for-mac) to the same PanelDesk folder after installing chess support.
