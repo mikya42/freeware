@@ -92,3 +92,9 @@ A bootable x86 hobby OS for UTM with hardware interrupts, memory allocation, rin
 FUN OS 0.4 loads standalone FEX1 apps from its FAT16 data disk. NASM Workbench is a desktop editor for writing and assembling those apps and raw binaries.
 
 [Download FUN OS 0.4 and read the FEX1 guide](./FUN-OS-0.4/README.md) · [Get NASM Workbench](./NASM-Workbench/README.md)
+
+## FUN OS 0.5.3 and Nebula Guard
+
+A color alien-wave shooter for the UTM terminal, with arrow-key controls, destructible barriers, a tighter and slower alien formation, and armed UFO flybys.
+
+[UTM download, controls, and source](./FUN-OS-0.5.3/README.md)
