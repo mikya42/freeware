@@ -104,3 +104,9 @@ A color alien-wave shooter for the UTM terminal, with arrow-key controls, destru
 The native two-pass assembler supports forward and local labels, additive expressions, and additional 32-bit x86 instructions. It can rebuild itself inside FUN OS and produce a byte-for-byte identical second native build.
 
 [Download the UTM bundle and follow the self-hosting walkthrough](./FUN-OS-0.6.1/README.md) · [Read the wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.1-and-the-Self%E2%80%90Hosting-Assembler)
+
+## FUN OS 0.6.4 File Manager
+
+Type `files` to browse the FAT16 root. Use Up/Down or W/S to select an entry. Enter launches a FEX1 app or previews other files. The menu also offers hex previews, file details, and refresh.
+
+[Download the UTM bundle and browse the source](./FUN-OS-0.6.4/README.md) · [File manager wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.4-File-Manager)
