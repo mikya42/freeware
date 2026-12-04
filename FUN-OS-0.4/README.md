@@ -15,7 +15,8 @@ HELLO from its editable source and keeps the bundled ECHO sample.
 
 ```sh
 nasm -f bin Apps/HELLO.asm -o HELLO.FEX
-python3 make_fat.py my-apps.img HELLO.FEX Apps/ECHO.FEX
+nasm -f bin Apps/ECHO.asm -o ECHO.FEX
+python3 make_fat.py my-apps.img HELLO.FEX ECHO.FEX
 ```
 
 Use an 8.3 ASCII filename such as `MYAPP.FEX`. Add any other files you want to
