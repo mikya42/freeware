@@ -74,3 +74,9 @@ An original PanelScript paddle game with a computer opponent and local two-playe
 - [Prism Paddle screenshot](./Prism-Paddle/screenshot.png)
 - [Relay Defense screenshot](./Relay-Defense/screenshot.png)
 - [Team Card Checklist screenshot](./Team-Card-Checklist/screenshot.png)
+
+## FUN OS 0.2 and Paddle Rally
+
+A bootable hobby operating system for UTM with a built-in paddle game against the computer. Type `pong` in the FUN OS terminal to play.
+
+[UTM download, source, and screenshots](./FUN-OS-0.2/README.md)
