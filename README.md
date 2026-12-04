@@ -63,12 +63,6 @@ An original PanelScript paddle game with a computer opponent and local two-playe
 
 [Game guide and download](./Neon-Rally/README.md)
 
-## Harbor Chess
-
-Play chess against the computer or share a board with a second player locally. The offline game checks legal moves and supports castling, en passant, and promotion.
-
-[Game guide and download](./Harbor-Chess/README.md) · [PanelDesk support patch](./PanelDesk/README.md#harbor-chess-support-patch-for-mac)
-
 ## Screenshots
 
 - [Windows 95 BMP Viewer screenshot](./screenshots/windows-95-bmp-viewer.webp)
@@ -80,5 +74,3 @@ Play chess against the computer or share a board with a second player locally. T
 - [Prism Paddle screenshot](./Prism-Paddle/screenshot.png)
 - [Relay Defense screenshot](./Relay-Defense/screenshot.png)
 - [Team Card Checklist screenshot](./Team-Card-Checklist/screenshot.png)
-- [Harbor Chess screenshot](./Harbor-Chess/screenshot.png)
-- [Harbor Chess running in PanelDesk](./PanelDesk/harbor-chess-screenshot.png)
