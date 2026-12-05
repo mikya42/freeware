@@ -110,3 +110,9 @@ The native two-pass assembler supports forward and local labels, additive expres
 Type `files` to browse the FAT16 root. Use Up/Down or W/S to select an entry. Enter launches a FEX1 app or previews other files. The menu also offers hex previews, file details, and refresh.
 
 [Download the UTM bundle and browse the source](./FUN-OS-0.6.4/README.md) · [File manager wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.4-File-Manager)
+
+## FUN OS 0.6.6 USB App Installer
+
+The file manager browses nested FAT16 folders, launches Pong, and installs valid FEX1 apps from a compatible USB drive onto the writable FUN OS app disk. Press **U** to open USB, select a `.FEX` file, then press **I** and **Y** to install. Installed apps persist across reboots.
+
+[Download the UTM bundle and browse the source](./FUN-OS-0.6.6/README.md) · [USB App Installer wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.6-USB-App-Installer)
