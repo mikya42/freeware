@@ -122,3 +122,9 @@ The file manager browses nested FAT16 folders, launches Pong, and installs valid
 Catch falling letters to complete a mystery word and dodge the red bombs. Install the standalone FEX1 game from USB in FUN OS 0.6.6.
 
 [Download, screenshot, and NASM Workbench source](./Alphabet-Box/README.md) · [Alphabet Box wiki](https://github.com/mikya42/freeware/wiki/Alphabet-Box)
+
+## FUN OS Wi-Fi Game Installer for Mac
+
+Send MicroPython games from an Apple silicon Mac to the XiaoMiao ESP32 handheld. Includes the handheld update, a Mac file picker, and the sample game Star Dash.
+
+[Download, installation guide, and screenshots](./FUN-OS-WiFi-Game-Installer/README.md) · [Wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-Wi-Fi-Game-Installer)
