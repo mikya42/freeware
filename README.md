@@ -116,3 +116,9 @@ Type `files` to browse the FAT16 root. Use Up/Down or W/S to select an entry. En
 The file manager browses nested FAT16 folders, launches Pong, and installs valid FEX1 apps from a compatible USB drive onto the writable FUN OS app disk. Press **U** to open USB, select a `.FEX` file, then press **I** and **Y** to install. Installed apps persist across reboots.
 
 [Download the UTM bundle and browse the source](./FUN-OS-0.6.6/README.md) · [USB App Installer wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.6-USB-App-Installer)
+
+## Alphabet Box for FUN OS
+
+Catch falling letters to complete a mystery word and dodge the red bombs. Install the standalone FEX1 game from USB in FUN OS 0.6.6.
+
+[Download, screenshot, and NASM Workbench source](./Alphabet-Box/README.md) · [Alphabet Box wiki](https://github.com/mikya42/freeware/wiki/Alphabet-Box)

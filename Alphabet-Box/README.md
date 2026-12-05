@@ -1,0 +1,32 @@
+# Alphabet Box for FUN OS 0.6.6
+
+[Download the standalone game ZIP](./Alphabet-Box-FUN-OS.zip?raw=true)
+
+![Alphabet Box running in FUN OS with falling letters and a red bomb](./screenshot.png)
+
+Catch the letters of a random mystery word. Each correct catch fills
+one matching blank, so a repeated letter takes more than one catch.
+Wrong letters and letters you already finished are harmless. Red,
+round **O** bombs end the round on contact. A yellow **O** is a letter.
+
+| Key | Action |
+| --- | --- |
+| Left / Right or A / D | Move the catcher |
+| Enter | Start or play another round |
+| Q | Quit to FUN OS |
+
+Use a terminal at least 44 columns by 23 rows.
+
+## Install from USB
+
+1. Unzip this archive and copy `ALPHABET.FEX` to a compatible FAT16 USB drive.
+2. Attach the drive to the running FUN OS 0.6.6 VM through UTM's USB menu.
+3. At `fun>`, type `files` and press **U** for USB.
+4. Highlight `ALPHABET.FEX`, press **I**, then **Y** to install.
+5. At the shell, enter `run ALPHABET.FEX`. You can also select the
+   installed app in the system-disk view and press **Enter**.
+
+## Edit in NASM Workbench
+
+Open `ALPHABET.asm`, choose **FUN OS FEX1**, and click **Assemble**.
+Save the result as `ALPHABET.FEX`. The included executable is ready to use.
