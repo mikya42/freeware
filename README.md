@@ -75,56 +75,62 @@ An original PanelScript paddle game with a computer opponent and local two-playe
 - [Relay Defense screenshot](./Relay-Defense/screenshot.png)
 - [Team Card Checklist screenshot](./Team-Card-Checklist/screenshot.png)
 
-## FUN OS 0.2 and Paddle Rally
+## GlyphJet OS 0.2 and Paddle Rally
 
-A bootable hobby operating system for UTM with a built-in paddle game against the computer. Type `pong` in the FUN OS terminal to play.
+A bootable hobby operating system for UTM with a built-in paddle game against the computer. Type `pong` in the GlyphJet OS terminal to play.
 
-[UTM download, source, and screenshots](./FUN-OS-0.2/README.md)
+[UTM download, source, and screenshots](./GlyphJet-OS-0.2/README.md)
 
-## FUN OS 0.3
+## GlyphJet OS 0.3
 
 A bootable x86 hobby OS for UTM with hardware interrupts, memory allocation, ring-3 tasks, read-only FAT16 access, and Paddle Rally.
 
-[UTM download, source, and command guide](./FUN-OS-0.3/README.md)
+[UTM download, source, and command guide](./GlyphJet-OS-0.3/README.md)
 
-## FUN OS 0.4 and NASM Workbench
+## GlyphJet OS 0.4 and NASM Workbench
 
-FUN OS 0.4 loads standalone FEX1 apps from its FAT16 data disk. NASM Workbench is a desktop editor for writing and assembling those apps and raw binaries.
+GlyphJet OS 0.4 loads standalone FEX1 apps from its FAT16 data disk. NASM Workbench is a desktop editor for writing and assembling those apps and raw binaries.
 
-[Download FUN OS 0.4 and read the FEX1 guide](./FUN-OS-0.4/README.md) · [Get NASM Workbench](./NASM-Workbench/README.md)
+[Download GlyphJet OS 0.4 and read the FEX1 guide](./GlyphJet-OS-0.4/README.md) · [Get NASM Workbench](./NASM-Workbench/README.md)
 
-## FUN OS 0.5.3 and Nebula Guard
+## GlyphJet OS 0.5.3 and Nebula Guard
 
 A color alien-wave shooter for the UTM terminal, with arrow-key controls, destructible barriers, a tighter and slower alien formation, and armed UFO flybys.
 
-[UTM download, controls, and source](./FUN-OS-0.5.3/README.md)
+[UTM download, controls, and source](./GlyphJet-OS-0.5.3/README.md)
 
-## FUN OS 0.6.1 and the self-hosting assembler
+## GlyphJet OS 0.6.1 and the self-hosting assembler
 
-The native two-pass assembler supports forward and local labels, additive expressions, and additional 32-bit x86 instructions. It can rebuild itself inside FUN OS and produce a byte-for-byte identical second native build.
+The native two-pass assembler supports forward and local labels, additive expressions, and additional 32-bit x86 instructions. It can rebuild itself inside GlyphJet OS and produce a byte-for-byte identical second native build.
 
-[Download the UTM bundle and follow the self-hosting walkthrough](./FUN-OS-0.6.1/README.md) · [Read the wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.1-and-the-Self%E2%80%90Hosting-Assembler)
+[Download the UTM bundle and follow the self-hosting walkthrough](./GlyphJet-OS-0.6.1/README.md) · [Read the wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.1-and-the-Self%E2%80%90Hosting-Assembler)
 
-## FUN OS 0.6.4 File Manager
+## GlyphJet OS 0.6.4 File Manager
 
 Type `files` to browse the FAT16 root. Use Up/Down or W/S to select an entry. Enter launches a FEX1 app or previews other files. The menu also offers hex previews, file details, and refresh.
 
-[Download the UTM bundle and browse the source](./FUN-OS-0.6.4/README.md) · [File manager wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.4-File-Manager)
+[Download the UTM bundle and browse the source](./GlyphJet-OS-0.6.4/README.md) · [File manager wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.4-File-Manager)
 
-## FUN OS 0.6.6 USB App Installer
+## GlyphJet OS 0.6.6 USB App Installer
 
-The file manager browses nested FAT16 folders, launches Pong, and installs valid FEX1 apps from a compatible USB drive onto the writable FUN OS app disk. Press **U** to open USB, select a `.FEX` file, then press **I** and **Y** to install. Installed apps persist across reboots.
+The file manager browses nested FAT16 folders, launches Pong, and installs valid FEX1 apps from a compatible USB drive onto the writable GlyphJet OS app disk. Press **U** to open USB, select a `.FEX` file, then press **I** and **Y** to install. Installed apps persist across reboots.
 
-[Download the UTM bundle and browse the source](./FUN-OS-0.6.6/README.md) · [USB App Installer wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.6-USB-App-Installer)
+[Download the UTM bundle and browse the source](./GlyphJet-OS-0.6.6/README.md) · [USB App Installer wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.6-USB-App-Installer)
 
-## Alphabet Box 0.2 for FUN OS
+## Alphabet Box 0.2 for GlyphJet OS
 
-Catch falling letters to complete a mystery word. If a red O bomb hits the catcher, the letters freeze, the catcher falls over, and the game shows the cause of death. Version 0.2 is included in FUN OS 0.6.8 and is available as a separate FEX1 download.
+Catch falling letters to complete a mystery word. If a red O bomb hits the catcher, the letters freeze, the catcher falls over, and the game shows the cause of death. Version 0.2 is included in GlyphJet OS 0.6.8 and is available as a separate FEX1 download.
 
 [Download, screenshot, and NASM Workbench source](./Alphabet-Box/README.md) · [Alphabet Box wiki](https://github.com/mikya42/freeware/wiki/Alphabet-Box)
 
-## FUN OS Wi-Fi Game Installer for Mac
+## GlyphJet OS Wi-Fi Game Installer for Mac
 
 Send MicroPython games from an Apple silicon Mac to the XiaoMiao ESP32 handheld. Includes the handheld update, a Mac file picker, and the sample game Star Dash.
 
-[Download, installation guide, and screenshots](./FUN-OS-WiFi-Game-Installer/README.md) · [Wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-Wi-Fi-Game-Installer)
+[Download, installation guide, and screenshots](./GlyphJet-OS-WiFi-Game-Installer/README.md) · [Wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-Wi-Fi-Game-Installer)
+
+## GlyphJet OS 0.6.8
+
+GlyphJet OS is the new name for this repository’s hobby operating system. Version 0.6.8 includes Alphabet Box 0.2, Z Warp Dungeon, Nebula Guard, Paddle Rally, the assembler, and the USB app installer.
+
+[Download the current GlyphJet OS VM and source](./GlyphJet-OS-0.6.8/README.md)

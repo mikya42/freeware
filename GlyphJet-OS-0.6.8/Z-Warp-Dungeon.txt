@@ -1,0 +1,17 @@
+Z WARP DUNGEON
+
+Preinstalled in GlyphJet OS 0.6.7. Enter run ZDUNGEON.FEX or open it in GAMES/.
+
+PLAY
+- You are @. Use WASD or terminal arrow keys to walk and aim. Press Space
+  to fire a pulse down the current row or column. F toggles autofire.
+- Each Z zombie earns $1. Bright green * is acid. Dodge it or use walls
+  as cover. If HP reaches zero, you respawn with your bank and progress.
+- Clear a room and shoot W to warp to another randomly arranged dungeon.
+- Every $100 through $900 summons Super Z (S). It has 100 HP and fires a
+  four-direction acid cross. Defeat it, then shoot W to continue.
+- At $1,000, Master Z (M) appears. It teleports, fires an eight-direction
+  acid burst, and takes 1,000 hits to defeat. Q quits the game.
+
+EDIT
+Open ZDUNGEON.asm in NASM Workbench and assemble with GlyphJet OS FEX1 selected.

@@ -1,4 +1,4 @@
-"""A local NASM source editor for flat binaries and FUN OS apps."""
+"""A local NASM source editor for flat binaries and GlyphJet OS apps."""
 import os
 from pathlib import Path
 import shutil
@@ -78,9 +78,9 @@ class Workbench:
                               ("Assemble", self.build), ("Choose NASM", self.choose_nasm)):
             ttk.Button(bar, text=label, command=action).pack(side="left", padx=2)
 
-        self.target = tk.StringVar(value="FUN OS FEX1")
+        self.target = tk.StringVar(value="GlyphJet OS FEX1")
         ttk.Combobox(bar, textvariable=self.target, state="readonly",
-                     values=("FUN OS FEX1", "Raw binary"), width=14).pack(side="right")
+                     values=("GlyphJet OS FEX1", "Raw binary"), width=14).pack(side="right")
         panes = ttk.Panedwindow(window, orient="vertical")
         panes.pack(expand=True, fill="both", padx=10, pady=(0, 10))
         editor_frame = ttk.Frame(panes)
@@ -139,7 +139,7 @@ class Workbench:
     def new(self):
         if self.confirm_changes():
             self.path = None
-            self.load(TEMPLATE if self.target.get() == "FUN OS FEX1" else "bits 32\n")
+            self.load(TEMPLATE if self.target.get() == "GlyphJet OS FEX1" else "bits 32\n")
 
     def open(self):
         if not self.confirm_changes():
@@ -188,7 +188,7 @@ class Workbench:
             return
         if (not self.path or self.editor.edit_modified()) and not self.save():
             return
-        fex = self.target.get() == "FUN OS FEX1"
+        fex = self.target.get() == "GlyphJet OS FEX1"
         suffix = ".FEX" if fex else ".bin"
         name = filedialog.asksaveasfilename(title="Save assembled program", defaultextension=suffix,
                                            initialdir=self.path.parent,

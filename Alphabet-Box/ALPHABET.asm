@@ -1,4 +1,4 @@
-; Alphabet Box for FUN OS 0.6.6 and NASM Workbench (FUN OS FEX1).
+; Alphabet Box for GlyphJet OS 0.6.6 and NASM Workbench (GlyphJet OS FEX1).
 bits 32
 org 0x40000000
 db 'FEX1'
