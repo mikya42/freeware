@@ -1,13 +1,14 @@
-# Alphabet Box for FUN OS 0.6.6
+# Alphabet Box 0.2 for FUN OS
 
-[Download the standalone game ZIP](./Alphabet-Box-FUN-OS.zip?raw=true)
+[Download Alphabet Box 0.2](./Alphabet-Box-FUN-OS.zip?raw=true)
 
-![Alphabet Box running in FUN OS with falling letters and a red bomb](./screenshot.png)
+![Alphabet Box showing falling letters in the original FUN OS build](./screenshot.png)
 
 Catch the letters of a random mystery word. Each correct catch fills
 one matching blank, so a repeated letter takes more than one catch.
 Wrong letters and letters you already finished are harmless. Red,
-round **O** bombs end the round on contact. A yellow **O** is a letter.
+round **O** bombs freeze the falling letters and knock the catcher over.
+The game displays **You Were Killed By A Red O Bomb**. A yellow **O** is a letter.
 
 | Key | Action |
 | --- | --- |
@@ -18,6 +19,10 @@ round **O** bombs end the round on contact. A yellow **O** is a letter.
 Use a terminal at least 44 columns by 23 rows.
 
 ## Install from USB
+
+If Alphabet Box is already installed, rename the new file to `ALPHA02.FEX`
+on the USB drive before installing. Select that file and launch it with
+`run ALPHA02.FEX`. FUN OS 0.6.8 already includes Alphabet Box 0.2.
 
 1. Unzip this archive and copy `ALPHABET.FEX` to a compatible FAT16 USB drive.
 2. Attach the drive to the running FUN OS 0.6.6 VM through UTM's USB menu.

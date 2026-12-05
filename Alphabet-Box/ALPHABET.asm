@@ -125,16 +125,33 @@ game:
     mov ebx, 1
     mov ecx, 22
     call cursor
-    mov esi, lost
-    cmp RESULT, 1
-    jne .message
+    cmp RESULT, 2
+    je .bomb_result
     mov esi, won
-.message:
     call print
     mov esi, result_word
     call print
     mov esi, WORD_PTR
     call print
+    jmp .replay
+.bomb_result:
+    call erase_player
+    mov ebx, 196
+    call color
+    mov ebx, PLAYER
+    dec ebx
+    mov ecx, CATCH_ROW+1
+    call cursor
+    mov esi, fallen_sprite
+    call print
+    mov ebx, 1
+    mov ecx, 22
+    call cursor
+    mov esi, lost
+    call print
+.replay:
+    mov ebx, 250
+    call color
     mov esi, replay
     call print
 .result_key:
@@ -216,6 +233,25 @@ random:
     ret
 
 update:
+    ; A fatal landing freezes the current frame before any objects move.
+    lea edi, [ebp-OBJECTS]
+    mov esi, SLOTS
+.check_bomb:
+    cmp dword [edi+ROW], CATCH_ROW-1
+    jne .check_next
+    cmp dword [edi+SYMBOL], -1
+    jne .check_next
+    mov eax, [edi+TARGET]
+    sub eax, PLAYER
+    inc eax
+    cmp eax, 2
+    ja .check_next
+    mov RESULT, 2
+    ret
+.check_next:
+    add edi, ITEM_SIZE
+    dec esi
+    jnz .check_bomb
     ; Clear all old positions before painting the new frame.
     lea edi, [ebp-OBJECTS]
     mov esi, SLOTS
@@ -262,17 +298,12 @@ update:
     ja .move_next
     mov eax, [edi+SYMBOL]
     cmp eax, -1
-    je .hit_bomb
+    je .move_next
     call catch_letter
-    jmp .move_next
-.hit_bomb:
-    mov RESULT, 2
 .move_next:
     add edi, ITEM_SIZE
     dec esi
     jnz .move
-    cmp RESULT, 2
-    je .done
     cmp LEFT_COUNT, 0
     jne .spawn
     mov RESULT, 1
@@ -459,10 +490,10 @@ put:
     int 0x80
     ret
 
-intro db 'ALPHABET BOX',10,10,'Catch the letters to complete a mystery word.',10
+intro db 'ALPHABET BOX 0.2',10,10,'Catch the letters to complete a mystery word.',10
       db 'A red O is a bomb. One hit ends the round.',10
       db 'Use Left/Right or A/D. Q quits.',10,10,'Press Enter to play.',10,0
-board db 'ALPHABET BOX',10,'Word: ',10
+board db 'ALPHABET BOX 0.2',10,'Word: ',10
       db '              +---------------+',10
       db '              | ALPHABET BOX  |',10
       db '              +------   ------+',10
@@ -472,7 +503,8 @@ board db 'ALPHABET BOX',10,'Word: ',10
 player_sprite db '-o-',0
 blank_player db '   ',0
 won db 'You caught every letter!',0
-lost db 'A bomb hit the catcher!',0
+fallen_sprite db 'o--',0
+lost db 'You Were Killed By A Red O Bomb',0
 result_word db '  Word: ',0
 replay db 10,'Enter plays again. Q quits.',0
 words:

@@ -117,9 +117,9 @@ The file manager browses nested FAT16 folders, launches Pong, and installs valid
 
 [Download the UTM bundle and browse the source](./FUN-OS-0.6.6/README.md) · [USB App Installer wiki](https://github.com/mikya42/freeware/wiki/FUN-OS-0.6.6-USB-App-Installer)
 
-## Alphabet Box for FUN OS
+## Alphabet Box 0.2 for FUN OS
 
-Catch falling letters to complete a mystery word and dodge the red bombs. Install the standalone FEX1 game from USB in FUN OS 0.6.6.
+Catch falling letters to complete a mystery word. If a red O bomb hits the catcher, the letters freeze, the catcher falls over, and the game shows the cause of death. Version 0.2 is included in FUN OS 0.6.8 and is available as a separate FEX1 download.
 
 [Download, screenshot, and NASM Workbench source](./Alphabet-Box/README.md) · [Alphabet Box wiki](https://github.com/mikya42/freeware/wiki/Alphabet-Box)
 
