@@ -12,6 +12,8 @@ Freeware BMP image viewer created by Michael Mangine, 2026.
 
 Mount the ISO in Pi486 or another Windows 95 virtual machine and run `BMPVIEW.EXE` from the virtual CD-ROM. Use **File → Open** to open a BMP. The **View** menu offers zoom, fit to window, and actual size. Use **Help → About BMP Viewer** to see the author credit.
 
+The ISO includes `BMPVIEW.ICO`. Copy it to your Windows 95 drive and select it under **Properties → Shortcut → Change Icon** for your BMP Viewer shortcut.
+
 ![Windows 95 BMP Viewer displaying a forest bitmap](./screenshots/windows-95-bmp-viewer.webp)
 
 ## PanelScript Studio
