@@ -131,6 +131,6 @@ Send MicroPython games from an Apple silicon Mac to the XiaoMiao ESP32 handheld.
 
 ## GlyphJet OS 0.6.8
 
-GlyphJet OS is the new name for this repository’s hobby operating system. Version 0.6.8 includes Alphabet Box 0.2, Z Warp Dungeon, Nebula Guard, Paddle Rally, the assembler, and the USB app installer.
+GlyphJet OS is the new name for this repository’s hobby operating system. Version 0.6.8 includes Alphabet Box 0.2, Z Warp Dungeon with persistent Save State and Load State, Nebula Guard, Paddle Rally, the assembler, and the USB app installer.
 
 [Download the current GlyphJet OS VM and source](./GlyphJet-OS-0.6.8/README.md)

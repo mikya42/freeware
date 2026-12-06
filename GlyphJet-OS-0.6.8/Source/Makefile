@@ -18,7 +18,7 @@ build/boot.bin: boot.asm | build
 build/entry.o: entry.asm | build
 	$(NASM) -f elf32 -g -F dwarf $< -o $@
 
-build/kernel.o: kernel.c platform.h storage.h ahci.h usb.h install.h | build
+build/kernel.o: kernel.c platform.h storage.h ahci.h usb.h install.h checkpoint.h | build
 	$(CROSS)gcc $(CFLAGS) -c $< -o $@
 
 build/kernel.elf: build/entry.o build/kernel.o linker.ld

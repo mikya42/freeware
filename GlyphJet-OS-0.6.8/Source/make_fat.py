@@ -7,18 +7,20 @@ import sys
 SECTOR = 512
 SECTORS = 16384
 FAT_SECTORS = 64
+RESERVED = 3
 ROOT_ENTRIES = 64
-ROOT = 1 + 2 * FAT_SECTORS
+ROOT = RESERVED + 2 * FAT_SECTORS
 DATA = ROOT + ROOT_ENTRIES * 32 // SECTOR
 if len(sys.argv) < 2:
     raise SystemExit("Usage: python3 make_fat.py NEW-IMAGE.img [FILE | DEST/PATH=FILE ...]")
 
 image = bytearray(SECTOR * SECTORS)
 image[:11] = b"\xeb\x3c\x90FUNOS   "
-struct.pack_into("<HBHBHHBHHHII", image, 11, SECTOR, 1, 1, 2,
+struct.pack_into("<HBHBHHBHHHII", image, 11, SECTOR, 1, RESERVED, 2,
                  ROOT_ENTRIES, SECTORS, 0xf8, FAT_SECTORS, 32, 16, 0, 0)
 struct.pack_into("<BBBI11s8s", image, 36, 0x80, 0, 0x29, 0x46554e03,
                  b"GLYPHJET OS", b"FAT16   ")
+image[62:66] = b"ZDS1"
 image[510:512] = b"\x55\xaa"
 message = (b"Welcome to GlyphJet OS 0.6.6.\r\n"
            b"This file was read from the FAT16 data disk.\r\n"
@@ -51,7 +53,7 @@ for argument in sys.argv[2:]:
 
 if len(root) > ROOT_ENTRIES:
     raise SystemExit("Too many root directory entries")
-for fat in (1, 1 + FAT_SECTORS):
+for fat in (RESERVED, RESERVED + FAT_SECTORS):
     struct.pack_into("<HH", image, fat * SECTOR, 0xfff8, 0xffff)
 next_cluster = 2
 
@@ -67,7 +69,7 @@ def allocate(size):
         raise SystemExit("Files exceed the FAT16 image capacity")
     for cluster in range(first, next_cluster):
         link = 0xffff if cluster + 1 == next_cluster else cluster + 1
-        for fat in (1, 1 + FAT_SECTORS):
+        for fat in (RESERVED, RESERVED + FAT_SECTORS):
             struct.pack_into("<H", image, fat * SECTOR + cluster * 2, link)
     return first
 

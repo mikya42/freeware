@@ -87,6 +87,7 @@ static void print(const char *message)
 #include "usb.h"
 #include "storage.h"
 #include "install.h"
+#include "checkpoint.h"
 
 static char decode_key(u8 code)
 {
@@ -336,7 +337,9 @@ static void run_app_once(u32 directory, const char *file)
         } else if (!create_task(0, entry, 0)) {
             print("Out of memory.\n");
         } else {
+            dungeon_app = same_name(file, "ZDUNGEON.FEX");
             __asm__ volatile ("int $0x81" : : : "memory", "cc");
+            dungeon_app = 0;
             if (app_display) {
                 serial_text("\033[0m\033[?25h");
                 clear_console();

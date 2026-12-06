@@ -292,6 +292,10 @@ static int request_executable(u32 address)
     return 1;
 }
 
+enum { DUNGEON_STATE_BYTES = 280 };
+static int dungeon_app;
+static u32 dungeon_checkpoint(u32 address, int save);
+
 struct frame *interrupt_dispatch(struct frame *frame)
 {
     unsigned user = frame->cs & 3;
@@ -424,6 +428,12 @@ struct frame *interrupt_dispatch(struct frame *frame)
                 frame->eax = install_app(frame->edi, filename);
             break;
         }
+        case 20:
+        case 21:
+            frame->eax = dungeon_app &&
+                user_range(frame->ebx, DUNGEON_STATE_BYTES, USER_STACK, USER_STACK_PAGES * PAGE)
+                ? dungeon_checkpoint(frame->ebx, frame->eax == 20) : (u32)-1;
+            break;
         default: frame->eax = (u32)-1; break;
         }
         break;

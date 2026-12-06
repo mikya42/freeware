@@ -6,7 +6,10 @@ PLAY
 - You are @. Use WASD or terminal arrow keys to walk and aim. Press Space
   to fire a pulse down the current row or column. F toggles autofire.
 - Each Z zombie earns $1. Bright green * is acid. Dodge it or use walls
-  as cover. If HP reaches zero, you respawn with your bank and progress.
+  as cover. Health starts at 100%. Each damaging hit costs 5 percentage points.
+  Walk into a T first-aid kit to recover 5 points, up to 100%. There is
+  one to three kits and one to three armor pickups in each new room. Regular zombies fire when you are within six
+  walking tiles. If health reaches zero you respawn at 100%, keeping progress.
 - Clear a room and shoot W to warp to another randomly arranged dungeon.
 - Every $100 through $900 summons Super Z (S). It has 100 HP and fires a
   four-direction acid cross. Defeat it, then shoot W to continue.
@@ -15,3 +18,13 @@ PLAY
 
 EDIT
 Open ZDUNGEON.asm in NASM Workbench and assemble with GlyphJet OS FEX1 selected.
+
+Armor starts at 0%. Walk over A to add 10 percentage points, up to 100%.
+At 25% armor or higher, a regular zombie shot takes 4 instead of 5
+health points and uses 10 armor points. Boss and contact damage bypass armor.
+Walk over T to restore 5 health points, up to 100%. Health and armor
+carry through portals. Respawning resets health to 100% and armor to 0%.
+
+SAVE AND LOAD
+Press P to save or L to load during a run. Start the game and press L
+after restarting the VM. Keep the bundled writable data disk attached.

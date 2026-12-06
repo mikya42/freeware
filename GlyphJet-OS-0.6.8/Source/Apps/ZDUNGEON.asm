@@ -27,6 +27,21 @@ dd start - $$
 %define FLASH dword [ebp-68]
 %define ALERT dword [ebp-72]
 %define WALL dword [ebp-76]
+%define ARMOR dword [ebp-80]
+%define BEAM_X dword [ebp-84]
+%define BEAM_Y dword [ebp-88]
+%define BEAM_DX dword [ebp-92]
+%define BEAM_DY dword [ebp-96]
+%define BEAM_LENGTH dword [ebp-148]
+%define STATE_BYTES 280
+%define SAVE_STATUS dword [ebp-284]
+%define KITS (ebp-268)
+%define VESTS (ebp-280)
+%define PICKUPS 3
+%define AID_ROW 10
+%define ARMOR_ROW 9
+%define MAX_PERCENT 100
+%define ACID_RANGE 6
 %define EX (ebp-112)
 %define EY (ebp-128)
 %define EH (ebp-144)
@@ -34,7 +49,14 @@ dd start - $$
 
 start:
     mov ebp, esp
-    sub esp, 256
+    sub esp, STATE_BYTES+4
+    mov SAVE_STATUS, 0
+    lea edi, [ebp-STATE_BYTES]
+    xor eax, eax
+    mov ecx, STATE_BYTES/4
+    rep stosd
+    mov HP, MAX_PERCENT
+    mov ARMOR, 0
     mov BANK, 0
     mov ROOM, 0
     mov AUTO, 0
@@ -68,6 +90,10 @@ start:
     je .quit
     cmp al, 'f'
     je .auto
+    cmp al, 'p'
+    je .save
+    cmp al, 'l'
+    je .load
     cmp al, ' '
     je .shoot
     cmp al, 'a'
@@ -127,6 +153,7 @@ start:
     jc .time
     mov PX, ebx
     mov PY, ecx
+    call collect_pickup
     call contact
     jmp .time
 .shoot:
@@ -134,6 +161,32 @@ start:
     jmp .time
 .auto:
     xor AUTO, 1
+    jmp .time
+.save:
+    mov eax, 20
+    lea ebx, [ebp-STATE_BYTES]
+    int 0x80
+    mov SAVE_STATUS, save_error
+    test eax, eax
+    jne .time
+    mov SAVE_STATUS, save_ok
+    jmp .time
+.load:
+    mov eax, 21
+    lea ebx, [ebp-STATE_BYTES]
+    int 0x80
+    mov SAVE_STATUS, no_save
+    cmp eax, 1
+    je .time
+    mov SAVE_STATUS, load_error
+    test eax, eax
+    jne .time
+    mov SAVE_STATUS, load_ok
+    mov KEY, 0
+    mov FLASH, 0
+    mov COOL, 0
+    int 0x80                    ; EAX=0 on success, so fetch current ticks.
+    mov NEXT, eax
 .time:
     cmp BOSS, -1
     je .win
@@ -144,6 +197,9 @@ start:
     add NEXT, 8
     call update
     call draw
+    cmp FLASH, 0
+    je .loop
+    dec FLASH
     jmp .loop
 .win:
     mov eax, 7
@@ -188,7 +244,11 @@ new_room:
     mov ALERT, 0
     mov DX, 0
     mov DY, -1
-    call respawn
+    lea esi, [KITS]
+    call spawn_pickups
+    lea esi, [VESTS]
+    call spawn_pickups
+    call place_player
     xor edi, edi
 .spawn:
     call spawn
@@ -197,10 +257,36 @@ new_room:
     jb .spawn
     ret
 
+; Fill one to three slots, each with a random column in its own band.
+spawn_pickups:
+    call random
+    and eax, 3
+    jnz .count
+    inc eax
+.count:
+    mov ecx, eax
+    xor edi, edi
+.slot:
+    mov dword [esi+edi*4], 0
+    cmp edi, ecx
+    jae .next
+    call random
+    and eax, 3
+    lea ebx, [edi*8+4]
+    add eax, ebx
+    mov [esi+edi*4], eax
+.next:
+    inc edi
+    cmp edi, PICKUPS
+    jb .slot
+    ret
+
 respawn:
+    mov HP, MAX_PERCENT
+    mov ARMOR, 0
+place_player:
     mov PX, 14
     mov PY, 12
-    mov HP, 5
 clear_acid:
     lea edi, [ACID]
     xor eax, eax
@@ -247,14 +333,67 @@ blocked:
 
 damage:
     pushad
+    xor eax, eax
+    jmp damage_player
+
+acid_damage:
+    pushad
+    xor eax, eax
+    cmp BOSS, 0
+    sete al
+damage_player:
     cmp ALERT, 0
     jne .safe
     mov ALERT, 10
-    dec HP
-    jnz .safe
+    mov edx, 5
+    test eax, eax
+    jz .apply
+    cmp ARMOR, 25
+    jb .apply
+    sub ARMOR, 10
+    dec edx
+.apply:
+    sub HP, edx
+    jg .safe
     call respawn
 .safe:
     popad
+    ret
+
+; EBX and ECX are the new player tile. Consume a pickup only when useful.
+collect_pickup:
+    cmp ecx, AID_ROW
+    je .kit
+    cmp ecx, ARMOR_ROW
+    jne .done
+    lea esi, [VESTS]
+    lea edx, [ebp-80]
+    mov eax, 10
+    jmp .find
+.kit:
+    lea esi, [KITS]
+    lea edx, [ebp-28]
+    mov eax, 5
+.find:
+    cmp dword [edx], MAX_PERCENT
+    jae .done
+    xor edi, edi
+.slot:
+    cmp [esi+edi*4], ebx
+    je .take
+    inc edi
+    cmp edi, PICKUPS
+    jb .slot
+    ret
+.take:
+    mov dword [esi+edi*4], 0
+    add eax, [edx]
+    cmp eax, MAX_PERCENT
+    jbe .store
+    mov eax, MAX_PERCENT
+.store:
+    mov [edx], eax
+.done:
     ret
 
 contact:
@@ -278,16 +417,20 @@ shoot:
     mov COOL, 1
     mov ebx, PX
     mov ecx, PY
-    mov esi, 1
+    mov BEAM_X, ebx
+    mov BEAM_Y, ecx
+    mov eax, DX
+    mov BEAM_DX, eax
+    mov eax, DY
+    mov BEAM_DY, eax
+    mov BEAM_LENGTH, 0
+    mov FLASH, 3
 .ray:
     add ebx, DX
     add ecx, DY
     call blocked
     jc .done
-    cmp esi, 1
-    jne .portal
-    mov FLASH, 1
-.portal:
+    inc BEAM_LENGTH
     cmp PORTAL, 0
     je .scan_start
     cmp ebx, PORTAL
@@ -309,7 +452,6 @@ shoot:
     cmp edi, ENEMIES
     jb .scan
 .ray_next:
-    inc esi
     jmp .ray
 .hit:
     dec dword [EH+edi*4]
@@ -367,7 +509,6 @@ portal_open:
 update:
     inc STEP
     mov COOL, 0
-    mov FLASH, 0
     cmp ALERT, 0
     je .invulnerable
     dec ALERT
@@ -393,7 +534,22 @@ update:
     je .done
     mov ebx, [EX+edi*4]
     mov ecx, [EY+edi*4]
+    ; Regular zombies shoot only within six walking tiles (Manhattan distance).
+    mov eax, ebx
+    sub eax, PX
+    jns .abs_y
+    neg eax
+.abs_y:
+    mov edx, ecx
+    sub edx, PY
+    jns .range
+    neg edx
+.range:
+    add eax, edx
+    cmp eax, ACID_RANGE
+    ja .walk
     call aim_acid
+.walk:
     test STEP, 32
     jz .done
     cmp ecx, PY
@@ -516,7 +672,7 @@ move_acid:
     jne .keep
     cmp ecx, PY
     jne .keep
-    call damage
+    call acid_damage
     jmp .remove
 .keep:
     mov [esi], bl
@@ -548,6 +704,8 @@ draw:
     call string
     mov eax, HP
     call number
+    mov ebx, '%'
+    call glyph
     mov esi, erase_line
     call string
     mov ebx, 109
@@ -630,19 +788,38 @@ draw:
     dec edi
     jnz .bolt
 
+    mov ebx, 51
+    call color
+    lea esi, [KITS]
+    mov ecx, AID_ROW
+    mov edx, 'T'
+    call draw_pickups
+    mov ebx, 141
+    call color
+    lea esi, [VESTS]
+    mov ecx, ARMOR_ROW
+    mov edx, 'A'
+    call draw_pickups
+.shot:
     cmp FLASH, 0
     je .player
-    mov ebx, PX
-    add ebx, DX
-    mov ecx, PY
-    add ecx, DY
-    call blocked
-    jc .player
-    call map_cursor
+    mov esi, BEAM_LENGTH
+    test esi, esi
+    jz .player
     mov ebx, 228
     call color
+    mov edi, BEAM_X
+    mov edx, BEAM_Y
+.beam:
+    add edi, BEAM_DX
+    add edx, BEAM_DY
+    mov ebx, edi
+    mov ecx, edx
+    call map_cursor
     mov ebx, '+'
     call glyph
+    dec esi
+    jnz .beam
 .player:
     mov ebx, 159
     cmp ALERT, 0
@@ -658,6 +835,14 @@ draw:
     mov ebx, 1
     mov ecx, 16
     call cursor
+    mov ebx, 141
+    call color
+    mov esi, armor_label
+    call string
+    mov eax, ARMOR
+    call number
+    mov esi, percent_line
+    call string
     mov ebx, 250
     call color
     mov esi, controls
@@ -682,7 +867,37 @@ draw:
 .message:
     call string
     mov esi, status_padding
+    call string
+    mov ebx, 1
+    mov ecx, 21
+    call cursor
+    cmp SAVE_STATUS, 0
+    je .save_controls
+    mov esi, SAVE_STATUS
+    call string
+    mov esi, status_padding
     jmp string
+.save_controls:
+    mov esi, save_keys
+    jmp string
+
+; Give a pickup row one glyph and color, skip empty slots.
+draw_pickups:
+    xor edi, edi
+.next:
+    mov ebx, [esi+edi*4]
+    test ebx, ebx
+    jz .advance
+    push ecx
+    call map_cursor
+    mov ebx, edx
+    call glyph
+    pop ecx
+.advance:
+    inc edi
+    cmp edi, PICKUPS
+    jb .next
+    ret
 
 map_cursor:
     inc ecx
@@ -723,12 +938,20 @@ number:
 directions db 0,1,1,0,0,-1,-1,0,1,1,-1,1,1,-1,-1,-1
 title db 'Z WARP | Room ',0
 bank_label db ' | Bank $',0
-hp_label db ' | HP ',0
+hp_label db ' | Health ',0
+armor_label db 'Armor ',0
+percent_line db '%   ',10,0
 erase_line db '            ',10,0
 status_padding db '            ',0
 controls db 'WASD/arrows move + aim  Space fire',10,'F autofire  Q quit',10,0
-hunt db 'Z zombies spit green acid (*)',0
+hunt db 'T: First aid +5%   A: Armor +10%',0
 warp db 'Room clear! Shoot W to warp.',0
 super_status db 'SUPER Z | Acid cross | HP ',0
 master_status db 'MASTER Z | Warp + acid burst | HP ',0
+save_keys db 'P Save State   L Load State',0
+save_ok db 'State saved. P Save / L Load',0
+load_ok db 'State loaded. P Save / L Load',0
+no_save db 'No saved state yet.',0
+save_error db 'Save failed: check the app disk.',0
+load_error db 'Load failed: check the app disk.',0
 victory db 'MASTER Z DEFEATED. BANK $1000.',10,'Press Q to exit.',0

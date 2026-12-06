@@ -1,7 +1,33 @@
 # GlyphJet OS 0.6.8
 
-[Download and unzip the UTM bundle](./GlyphJet-OS-0.6.8-Alphabet-Box-0.2-UTM.zip?raw=true), open `GlyphJet-OS-0.6.8.utm` in UTM, and start the VM.
+[Download and unzip the Save State UTM bundle](./GlyphJet-OS-Z-Warp-Dungeon-Save-State.zip?raw=true), open `GlyphJet-OS-0.6.8-Dungeon-Save.utm` in UTM, and start the VM.
 Type `alphabet` at the `glyph>` prompt to play Alphabet Box 0.2.
+
+## Z Warp Dungeon save and load
+
+Type `run ZDUNGEON.FEX` at the shell. During play press **P** to save
+your current progress and **L** to load your latest save. After quitting
+or restarting the VM, start the game again and press **L**. The save
+includes the room, position, enemies and boss health, bank balance,
+health, armor, and pickups. Saving again replaces the active checkpoint.
+
+Saves live on the bundled writable IDE data disk, `Data/fat16.img`. Keep
+that disk image with the VM. The bundled boot disk's fallback volume
+and older GlyphJet builds cannot save this checkpoint format. To back
+up your save, stop the VM and copy its data disk image.
+
+### Screenshots
+
+![Z Warp Dungeon after saving, with the armor meter and save confirmation](screenshots/z-warp-state-saved.png)
+
+![Z Warp Dungeon after restoring the checkpoint](screenshots/z-warp-state-loaded.png)
+
+## Z Warp Dungeon armor update
+
+At `glyph>`, enter `run ZDUNGEON.FEX`. The dungeon now has a 100% health
+meter, nearby-only shots from regular zombies, and random T first-aid kits
+and A armor pickups per room. Unprotected acid hits cost five health points. At 25% armor or above, a regular zombie shot costs four health points and consumes ten armor points. A T kit restores five health points.
+Press Space to fire a visible yellow beam in the direction you last moved.
 
 ## Included games and apps
 
@@ -77,3 +103,9 @@ python3 make_fat.py demo.img GAMES/PONG.FEX=build/PONG.FEX DOCS/INPUT.ASM=Apps/I
 The source includes the directory iterator, the UHCI disk driver,
 and the file manager. For the included self-hosting assembler, see
 `Assembler.md`.
+
+Armor starts at 0%. Walk over A to add 10 percentage points, up to 100%.
+At 25% armor or higher, a regular zombie shot takes 4 instead of 5
+health points and uses 10 armor points. Boss and contact damage bypass armor.
+Walk over T to restore 5 health points, up to 100%. Health and armor
+carry through portals. Respawning resets health to 100% and armor to 0%.
