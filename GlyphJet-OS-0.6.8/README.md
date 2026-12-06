@@ -36,6 +36,12 @@ meter, nearby-only shots from regular zombies, and random T first-aid kits
 and A armor pickups per room. Unprotected acid hits cost five health points. At 25% armor or above, a regular zombie shot costs four health points and consumes ten armor points. A T kit restores five health points.
 Press Space to fire a visible yellow beam in the direction you last moved.
 
+## Nebula Guard
+
+[Download NEBULA.FEX](./NEBULA.FEX?raw=true) or launch the bundled copy with `run NEBULA.FEX`. Use Left and Right to move, Space to fire, and Q to quit.
+
+![Nebula Guard running in GlyphJet OS, with a UFO above the alien formation](screenshots/nebula-guard.png)
+
 ## Included games and apps
 
 Enter `files` and open `GAMES/`, or launch directly from the shell.
