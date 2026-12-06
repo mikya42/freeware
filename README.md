@@ -139,3 +139,7 @@ GlyphJet OS is the new name for this repository’s hobby operating system. Vers
 
 Pick the red or pink army, place a $100 fictional bet, and watch the
 letter armies clash. [Download and play War Bets](./War-Bets/README.md).
+
+### Z Warp Dungeon
+
+Explore random rooms, dodge zombie acid, collect armor, and save your progress. [Download ZDUNGEON.FEX and see the screenshot](./Z-Warp-Dungeon/README.md).

@@ -12,6 +12,8 @@ includes the Z Warp Dungeon save-state update.
 
 ## Z Warp Dungeon save and load
 
+[Get the standalone ZDUNGEON.FEX and see the gameplay screenshot](../Z-Warp-Dungeon/README.md).
+
 Type `run ZDUNGEON.FEX` at the shell. During play press **P** to save
 your current progress and **L** to load your latest save. After quitting
 or restarting the VM, start the game again and press **L**. The save
