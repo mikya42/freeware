@@ -1,8 +1,14 @@
-# Windows 95 BMP Viewer
+# Michael Mangine’s Freeware
+
+[Download the entire repository as a ZIP](https://github.com/mikya42/freeware/archive/refs/heads/main.zip) · [Browse all downloads](./DOWNLOADS.md)
+
+The download index includes Mac apps, Windows 95 utilities, GlyphJet OS builds for UTM and Pocket386, PanelScript games, and individual project files.
+
+## Windows 95 BMP Viewer
 
 Freeware BMP image viewer created by Michael Mangine, 2026.
 
-[Download the Windows 95 BMP Viewer ISO](./BMP-Viewer-Windows95.iso)
+[Download the Windows 95 BMP Viewer ISO](./BMP-Viewer-Windows95.iso?raw=true)
 
 Mount the ISO in Pi486 or another Windows 95 virtual machine and run `BMPVIEW.EXE` from the virtual CD-ROM. Use **File → Open** to open a BMP. The **View** menu offers zoom, fit to window, and actual size. Use **Help → About BMP Viewer** to see the author credit.
 
