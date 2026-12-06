@@ -8,12 +8,12 @@ restores health and **A** adds armor.
 
 ## Download and play
 
-- [UTM bundle with Z Warp Dungeon preinstalled](../GlyphJet-OS-0.6.8/GlyphJet-OS-Z-Warp-Dungeon-Save-State.zip?raw=true)
+- [UTM bundle with Z Warp Dungeon preinstalled](../GlyphJet-OS-0.6.8/GlyphJet-OS-Z-Warp-Dungeon-Back-UTM.zip?raw=true)
 - [Standalone ZDUNGEON.FEX](./ZDUNGEON.FEX?raw=true)
 - [NASM source](../GlyphJet-OS-0.6.8/Source/Apps/ZDUNGEON.asm)
 
 For the ready-to-play setup, unzip the UTM bundle, open
-`GlyphJet-OS-0.6.8-Dungeon-Save.utm`, and click **Play**. Enter
+`GlyphJet-OS-0.6.8-Dungeon-Back.utm`, and click **Play**. Enter
 `run ZDUNGEON.FEX` at the `glyph>` prompt. Persistent checkpoints
 require the Save State build and its bundled writable data disk.
 
@@ -24,4 +24,5 @@ require the Save State build and its bundled writable data disk.
 | F | Toggle autofire |
 | P | Save state |
 | L | Load state |
+| B | Return to the Save State / Load State menu when there is no saved state |
 | Q | Quit |
