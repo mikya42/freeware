@@ -41,6 +41,7 @@ dd start - $$
 %define AID_ROW 10
 %define ARMOR_ROW 9
 %define MAX_PERCENT 100
+%define MASTER_HP 1000
 %define ACID_RANGE 6
 %define EX (ebp-112)
 %define EY (ebp-128)
@@ -94,6 +95,8 @@ start:
     je .save
     cmp al, 'l'
     je .load
+    cmp al, 'b'
+    je .back
     cmp al, ' '
     je .shoot
     cmp al, 'a'
@@ -170,6 +173,11 @@ start:
     test eax, eax
     jne .time
     mov SAVE_STATUS, save_ok
+    jmp .time
+.back:
+    cmp SAVE_STATUS, no_save
+    jne .time
+    mov SAVE_STATUS, 0
     jmp .time
 .load:
     mov eax, 21
@@ -284,6 +292,9 @@ spawn_pickups:
 respawn:
     mov HP, MAX_PERCENT
     mov ARMOR, 0
+    cmp BOSS, MASTER_HP
+    jne place_player
+    mov dword [EH], MASTER_HP
 place_player:
     mov PX, 14
     mov PY, 12
@@ -456,7 +467,7 @@ shoot:
 .hit:
     dec dword [EH+edi*4]
     jnz .done
-    cmp BOSS, 1000
+    cmp BOSS, MASTER_HP
     jne .super
     mov BOSS, -1
     ret
@@ -483,7 +494,11 @@ shoot:
     ret
 
 master:
-    mov eax, 1000
+    lea esi, [KITS]
+    call spawn_pickups
+    lea esi, [VESTS]
+    call spawn_pickups
+    mov eax, MASTER_HP
     jmp start_boss
 super:
     mov eax, 100
@@ -579,7 +594,7 @@ update:
 ; Super Z fires an acid cross. Master Z charges, warps, and fires an eight-way burst.
 boss_moves:
     mov eax, STEP
-    cmp BOSS, 1000
+    cmp BOSS, MASTER_HP
     je .master
     and eax, 31
     cmp eax, 26
@@ -759,7 +774,7 @@ draw:
     jne .master
     mov ebx, 'S'
 .master:
-    cmp BOSS, 1000
+    cmp BOSS, MASTER_HP
     jne .enemy_glyph
     mov ebx, 'M'
 .enemy_glyph:
@@ -951,7 +966,8 @@ master_status db 'MASTER Z | Warp + acid burst | HP ',0
 save_keys db 'P Save State   L Load State',0
 save_ok db 'State saved. P Save / L Load',0
 load_ok db 'State loaded. P Save / L Load',0
-no_save db 'No saved state yet.',0
+no_save db 'No saved state yet. B Back',0
 save_error db 'Save failed: check the app disk.',0
 load_error db 'Load failed: check the app disk.',0
 victory db 'MASTER Z DEFEATED. BANK $1000.',10,'Press Q to exit.',0
+

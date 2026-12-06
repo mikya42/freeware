@@ -150,7 +150,7 @@ letter armies clash. [Download and play War Bets](./War-Bets/README.md).
 
 ### Z Warp Dungeon
 
-Explore random rooms, dodge zombie acid, collect armor, and save your progress. [Download ZDUNGEON.FEX and see the screenshot](./Z-Warp-Dungeon/README.md).
+Master Z’s arena spawns random first-aid kits and armor. If he kills you, he returns to 1,000 HP when you respawn. [Download the updated UTM bundle](./Z-Warp-Dungeon/Z-Warp-Dungeon-Master-Z-UTM.zip?raw=true) · [Standalone game and screenshot](./Z-Warp-Dungeon/README.md).
 
 ### Steal A Car 0.3
 

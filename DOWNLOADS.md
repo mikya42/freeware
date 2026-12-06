@@ -34,6 +34,7 @@
 - [NASM-Workbench.zip](https://github.com/mikya42/freeware/raw/refs/heads/main/NASM-Workbench/NASM-Workbench.zip)
 - [STEALCAR.FEX](https://github.com/mikya42/freeware/raw/refs/heads/main/Steal-A-Car/STEALCAR.FEX)
 - [WARBETS.FEX](https://github.com/mikya42/freeware/raw/refs/heads/main/War-Bets/WARBETS.FEX)
+- [Z-Warp-Dungeon-Master-Z-UTM.zip](https://github.com/mikya42/freeware/raw/refs/heads/main/Z-Warp-Dungeon/Z-Warp-Dungeon-Master-Z-UTM.zip)
 - [ZDUNGEON.FEX](https://github.com/mikya42/freeware/raw/refs/heads/main/Z-Warp-Dungeon/ZDUNGEON.FEX)
 
 ## PanelScript apps and games
@@ -383,6 +384,8 @@ Browsers may open HTML, images, and text directly. To save a copy, right-click t
 ### Z-Warp-Dungeon
 
 - [README.md](https://github.com/mikya42/freeware/raw/refs/heads/main/Z-Warp-Dungeon/README.md)
+- [Z-Warp-Dungeon-Master-Z-UTM.zip](https://github.com/mikya42/freeware/raw/refs/heads/main/Z-Warp-Dungeon/Z-Warp-Dungeon-Master-Z-UTM.zip)
+- [master-z-encounter.png](https://github.com/mikya42/freeware/raw/refs/heads/main/Z-Warp-Dungeon/master-z-encounter.png)
 - [ZDUNGEON.FEX](https://github.com/mikya42/freeware/raw/refs/heads/main/Z-Warp-Dungeon/ZDUNGEON.FEX)
 
 - [DOWNLOADS.md](https://github.com/mikya42/freeware/raw/refs/heads/main/DOWNLOADS.md)
