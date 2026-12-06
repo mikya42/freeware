@@ -10,6 +10,18 @@ the second IDE disk for writable apps and saves. The archive includes
 instructions for booting with QEMU directly. Apple silicon requires x86
 emulation. Physical hardware and USB boot are unverified.
 
+## Pocket386 CompactFlash build
+
+[Download GlyphJet OS 0.6.8 for Pocket386](./GlyphJet-OS-0.6.8-Pocket386.zip?raw=true)
+
+This experimental 386SX build includes a single 16 MiB bootable CompactFlash image,
+source code, and macOS writing instructions. Use a spare card and keep the
+original DOS card out of the reader. Boot from the Pocket386's internal
+CompactFlash slot.
+
+Verified in QEMU with a 486 CPU model, 8 MiB RAM, and one IDE disk.
+Booting on a physical Pocket386 remains unverified.
+
 ## UTM virtual machine
 
 [Download and unzip the Save State UTM bundle](./GlyphJet-OS-Z-Warp-Dungeon-Save-State.zip?raw=true), open `GlyphJet-OS-0.6.8-Dungeon-Save.utm` in UTM, and start the VM.
