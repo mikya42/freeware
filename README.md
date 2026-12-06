@@ -143,3 +143,7 @@ letter armies clash. [Download and play War Bets](./War-Bets/README.md).
 ### Z Warp Dungeon
 
 Explore random rooms, dodge zombie acid, collect armor, and save your progress. [Download ZDUNGEON.FEX and see the screenshot](./Z-Warp-Dungeon/README.md).
+
+### Steal A Car 0.3
+
+Drive a stolen car and evade flashing red and blue police cars. [Download, controls, and screenshot](./Steal-A-Car/README.md) · [Wiki](https://github.com/mikya42/freeware/wiki/Steal-A-Car-for-GlyphJet-OS)

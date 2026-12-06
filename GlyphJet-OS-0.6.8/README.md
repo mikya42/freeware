@@ -125,3 +125,7 @@ At 25% armor or higher, a regular zombie shot takes 4 instead of 5
 health points and uses 10 armor points. Boss and contact damage bypass armor.
 Walk over T to restore 5 health points, up to 100%. Health and armor
 carry through portals. Respawning resets health to 100% and armor to 0%.
+
+## Steal A Car 0.3
+
+[Download the Steal A Car UTM bundle](./GlyphJet-OS-Steal-A-Car-0.3-UTM.zip?raw=true) and enter `run STEALCAR.FEX`. Visit the [game page](../Steal-A-Car/README.md) for the standalone executable, source, controls, and gameplay screenshot.
