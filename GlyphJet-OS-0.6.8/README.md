@@ -1,5 +1,17 @@
 # GlyphJet OS 0.6.8
 
+## Standalone disk images
+
+[Download GlyphJet OS 0.6.8 Standalone](./GlyphJet-OS-0.6.8-Standalone.zip?raw=true)
+
+Unzip the archive and attach `glyphjet-os-disk.img` as the first IDE disk
+on a 32-bit x86 system with legacy BIOS support. Attach `fat16.img` as
+the second IDE disk for writable apps and saves. The archive includes
+instructions for booting with QEMU directly. Apple silicon requires x86
+emulation. Physical hardware and USB boot are unverified.
+
+## UTM virtual machine
+
 [Download and unzip the Save State UTM bundle](./GlyphJet-OS-Z-Warp-Dungeon-Save-State.zip?raw=true), open `GlyphJet-OS-0.6.8-Dungeon-Save.utm` in UTM, and start the VM.
 Type `alphabet` at the `glyph>` prompt to play Alphabet Box 0.2.
 
