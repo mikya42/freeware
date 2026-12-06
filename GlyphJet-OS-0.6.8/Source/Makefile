@@ -39,9 +39,9 @@ build/ASM.FEX: build/ASM.ASM
 build/%.FEX: Apps/%.asm | build
 	$(NASM) -f bin $< -o $@
 
-fat16.img: build/ALPHABET.FEX build/ZDUNGEON.FEX make_fat.py build/PONG.FEX build/HELLO.FEX build/ECHO.FEX build/NEBULA.FEX build/ASM.FEX build/VIEW.FEX build/FILES.FEX Apps/INPUT.ASM build/ASM.ASM
+fat16.img: build/WARBETS.FEX build/ALPHABET.FEX build/ZDUNGEON.FEX make_fat.py build/PONG.FEX build/HELLO.FEX build/ECHO.FEX build/NEBULA.FEX build/ASM.FEX build/VIEW.FEX build/FILES.FEX Apps/INPUT.ASM build/ASM.ASM
 	rm -f $@.new
-	python3 make_fat.py $@.new build/PONG.FEX GAMES/PONG.FEX=build/PONG.FEX GAMES/NEBULA.FEX=build/NEBULA.FEX DOCS/EXAMPLES/INPUT.ASM=Apps/INPUT.ASM build/HELLO.FEX build/ECHO.FEX build/NEBULA.FEX build/ASM.FEX build/VIEW.FEX build/FILES.FEX Apps/INPUT.ASM build/ASM.ASM build/ALPHABET.FEX build/ZDUNGEON.FEX GAMES/ALPHABET.FEX=build/ALPHABET.FEX GAMES/ZDUNGEON.FEX=build/ZDUNGEON.FEX
+	python3 make_fat.py $@.new build/PONG.FEX GAMES/PONG.FEX=build/PONG.FEX GAMES/NEBULA.FEX=build/NEBULA.FEX DOCS/EXAMPLES/INPUT.ASM=Apps/INPUT.ASM build/HELLO.FEX build/ECHO.FEX build/NEBULA.FEX build/ASM.FEX build/VIEW.FEX build/FILES.FEX Apps/INPUT.ASM build/ASM.ASM build/ALPHABET.FEX build/ZDUNGEON.FEX GAMES/ALPHABET.FEX=build/ALPHABET.FEX GAMES/ZDUNGEON.FEX=build/ZDUNGEON.FEX build/WARBETS.FEX GAMES/WARBETS.FEX=build/WARBETS.FEX
 	mv $@.new $@
 
 run: glyphjet-os.img fat16.img

@@ -3,6 +3,13 @@
 [Download and unzip the Save State UTM bundle](./GlyphJet-OS-Z-Warp-Dungeon-Save-State.zip?raw=true), open `GlyphJet-OS-0.6.8-Dungeon-Save.utm` in UTM, and start the VM.
 Type `alphabet` at the `glyph>` prompt to play Alphabet Box 0.2.
 
+## War Bets
+
+[Download the War Bets UTM bundle](./GlyphJet-OS-War-Bets-UTM.zip?raw=true)
+with the game preinstalled. Open `GlyphJet-OS-0.6.8-War-Bets.utm` in UTM,
+then enter `run WARBETS.FEX` at the `glyph>` prompt. The bundle also
+includes the Z Warp Dungeon save-state update.
+
 ## Z Warp Dungeon save and load
 
 Type `run ZDUNGEON.FEX` at the shell. During play press **P** to save
@@ -35,6 +42,7 @@ Enter `files` and open `GAMES/`, or launch directly from the shell.
 
 | Command | Program |
 |---|---|
+| `run WARBETS.FEX` | War Bets (War Bets bundle) |
 | `alphabet` | Alphabet Box 0.2 |
 | `run ZDUNGEON.FEX` | Z Warp Dungeon |
 | `run NEBULA.FEX` | Nebula Guard |
