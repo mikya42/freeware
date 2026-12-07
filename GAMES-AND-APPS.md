@@ -120,6 +120,14 @@ Play a paddle match against the computer. Enter `run PONG.FEX`, move with W and 
 
 ![Paddle Rally on screen](./screenshots/paddle-rally-068.png)
 
+### Perihelion Rescue · Solar Duel
+
+Duel a computer pilot around a central sun that pulls on both ships. Use the arrow keys to thrust and aim, and Space to fire. Each hit scores one point. First to 10 wins.
+
+[Download, source, and controls](./Perihelion-Rescue/README.md)
+
+![Perihelion Rescue gameplay](./Perihelion-Rescue/screenshot.png)
+
 ### Ion Sortie
 
 Clear five waves of drifting and diving enemies, dodge red shots, and survive with three lives. At the GlyphJet prompt, enter `run IONSORT.FEX`.
