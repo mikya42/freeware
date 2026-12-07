@@ -24,9 +24,9 @@ Booting on a physical Pocket386 remains unverified.
 
 ## All-games UTM bundle
 
-[Download GlyphJet OS 0.6.8 with all eight games](./GlyphJet-OS-0.6.8-All-Games-Stackline-UTM.zip?raw=true). Unzip it, open `GlyphJet-OS-0.6.8-All-Games-Stackline.utm` in UTM, and click **Play**. Enter `files` and open `GAMES`, or enter `run STACKLIN.FEX` to start Stackline.
+[Download GlyphJet OS 0.6.8 with all nine games](./GlyphJet-OS-0.6.8-All-Games-Ion-Sortie-UTM.zip?raw=true). Unzip it, open `GlyphJet-OS-0.6.8-All-Games-Ion-Sortie.utm` in UTM, and click **Play**. Enter `files` and open **GAMES**, or enter `run IONSORT.FEX` to start Ion Sortie.
 
-The bundle includes Stackline, Duck Skies, War Bets, Steal A Car 0.3, Alphabet Box 0.2, Nebula Guard, Paddle Rally, and Z Warp Dungeon with the Master Z update. The utilities and examples are preinstalled. [Stackline standalone game and screenshot](../Stackline/README.md) · [Duck Skies standalone game and screenshot](../Duck-Skies/README.md).
+The bundle includes Ion Sortie, Stackline, Duck Skies, War Bets, Steal A Car 0.3, Alphabet Box 0.2, Nebula Guard, Paddle Rally, and Z Warp Dungeon with the Master Z update. The system utilities and examples are preinstalled. [Ion Sortie standalone game and screenshot](../Ion-Sortie/README.md).
 
 ## UTM virtual machine
 
@@ -80,6 +80,7 @@ Enter `files` and open `GAMES/`, or launch directly from the shell.
 
 | Command | Program |
 |---|---|
+| `run IONSORT.FEX` | Ion Sortie |
 | `run WARBETS.FEX` | War Bets |
 | `run DUCKSKY.FEX` | Duck Skies |
 | `run STEALCAR.FEX` | Steal A Car |

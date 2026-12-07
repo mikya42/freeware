@@ -153,6 +153,12 @@ GlyphJet OS is the new name for this repository’s hobby operating system. Vers
 
 [Download the updated all-games UTM bundle with Stackline](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Stackline-UTM.zip?raw=true)
 
+[Download the latest all-games UTM bundle with Ion Sortie](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Ion-Sortie-UTM.zip?raw=true)
+
+### Ion Sortie
+
+Clear five waves of drifting and diving enemies, dodge red shots, and survive with three lives. [Standalone game, source, and screenshot](./Ion-Sortie/README.md) · [Wiki](https://github.com/mikya42/freeware/wiki/Ion-Sortie-for-GlyphJet-OS)
+
 ### Stackline
 
 Clear rows on a 10×20 board and advance through ten speed levels. [Standalone game, source, and screenshot](./Stackline/README.md) · [Wiki](https://github.com/mikya42/freeware/wiki/Stackline-for-GlyphJet-OS)

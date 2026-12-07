@@ -120,6 +120,14 @@ Play a paddle match against the computer. Enter `run PONG.FEX`, move with W and 
 
 ![Paddle Rally on screen](./screenshots/paddle-rally-068.png)
 
+### Ion Sortie
+
+Clear five waves of drifting and diving enemies, dodge red shots, and survive with three lives. At the GlyphJet prompt, enter `run IONSORT.FEX`.
+
+[Guide and files](./Ion-Sortie/README.md)
+
+![Ion Sortie gameplay](./Ion-Sortie/screenshot.png)
+
 ### Stackline
 
 Clear full rows on a 10×20 board and progress through ten speed levels. Enter `run STACKLIN.FEX`.
