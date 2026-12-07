@@ -266,7 +266,7 @@ Install the bundled `star_dash.py` and choose STAR DASH from the handheld menu. 
 
 ### GlyphJet OS 0.6.8
 
-Download the all-games UTM bundle with eight games and the bundled utilities, standalone IDE disk images, or the experimental Pocket386 CompactFlash build.
+Download the all-games UTM bundle with nine games and the bundled utilities, standalone IDE disk images, or the experimental Pocket386 CompactFlash build.
 
 [Guide and files](./GlyphJet-OS-0.6.8/README.md)
 

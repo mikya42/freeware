@@ -12,6 +12,9 @@
 
 ## GlyphJet OS disk images and UTM bundles
 
+- [All-games UTM bundle with Ion Sortie](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Ion-Sortie-UTM.zip?raw=true)
+- [Ion Sortie standalone game and source](./Ion-Sortie/Ion-Sortie-GlyphJet-OS-0.6.8.zip?raw=true) · [Screenshot](./Ion-Sortie/screenshot.png)
+
 - [All-games UTM bundle with Stackline](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Stackline-UTM.zip?raw=true)
 - [Stackline standalone game and source](./Stackline/Stackline-GlyphJet-OS-0.6.8.zip?raw=true) · [Screenshot](./Stackline/screenshot.png)
 
