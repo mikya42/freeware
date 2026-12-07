@@ -145,6 +145,12 @@ GlyphJet OS is the new name for this repository’s hobby operating system. Vers
 
 [Download the all-games UTM bundle with Duck Skies](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Duck-Skies-UTM.zip?raw=true)
 
+[Download the updated all-games UTM bundle with Stackline](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Stackline-UTM.zip?raw=true)
+
+### Stackline
+
+Clear rows on a 10×20 board and advance through ten speed levels. [Standalone game, source, and screenshot](./Stackline/README.md) · [Wiki](https://github.com/mikya42/freeware/wiki/Stackline-for-GlyphJet-OS)
+
 ### Duck Skies
 
 Move the `O` and shoot the flying `D` ducks through five levels. [Standalone game, NASM source, and screenshot](./Duck-Skies/README.md).

@@ -12,6 +12,9 @@
 
 ## GlyphJet OS disk images and UTM bundles
 
+- [All-games UTM bundle with Stackline](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Stackline-UTM.zip?raw=true)
+- [Stackline standalone game and source](./Stackline/Stackline-GlyphJet-OS-0.6.8.zip?raw=true) · [Screenshot](./Stackline/screenshot.png)
+
 - [All-games UTM bundle with Duck Skies](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Duck-Skies-UTM.zip?raw=true)
 - [Duck Skies standalone game and source](./Duck-Skies/Duck-Skies-GlyphJet-OS-0.6.8.zip?raw=true) · [Screenshot](./Duck-Skies/screenshot.png)
 
