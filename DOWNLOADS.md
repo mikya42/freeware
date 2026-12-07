@@ -12,6 +12,9 @@
 
 ## GlyphJet OS disk images and UTM bundles
 
+- [All-games UTM bundle with Duck Skies](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Duck-Skies-UTM.zip?raw=true)
+- [Duck Skies standalone game and source](./Duck-Skies/Duck-Skies-GlyphJet-OS-0.6.8.zip?raw=true) · [Screenshot](./Duck-Skies/screenshot.png)
+
 - [GlyphJet-OS-0.2-Paddle-Rally-UTM.zip](https://github.com/mikya42/freeware/raw/refs/heads/main/GlyphJet-OS-0.2/GlyphJet-OS-0.2-Paddle-Rally-UTM.zip)
 - [GlyphJet-OS-0.3-UTM.zip](https://github.com/mikya42/freeware/raw/refs/heads/main/GlyphJet-OS-0.3/GlyphJet-OS-0.3-UTM.zip)
 - [GlyphJet-OS-0.4-UTM.zip](https://github.com/mikya42/freeware/raw/refs/heads/main/GlyphJet-OS-0.4/GlyphJet-OS-0.4-UTM.zip)

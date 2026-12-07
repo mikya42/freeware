@@ -22,6 +22,12 @@ CompactFlash slot.
 Verified in QEMU with a 486 CPU model, 8 MiB RAM, and one IDE disk.
 Booting on a physical Pocket386 remains unverified.
 
+## All-games UTM bundle
+
+[Download GlyphJet OS 0.6.8 with all seven games](./GlyphJet-OS-0.6.8-All-Games-Duck-Skies-UTM.zip?raw=true). Unzip it, open `GlyphJet-OS-0.6.8-All-Games-Duck-Skies.utm` in UTM, and click **Play**. Enter `files` and open `GAMES`, or enter `run DUCKSKY.FEX` to start Duck Skies.
+
+The bundle includes Duck Skies, War Bets, Steal A Car 0.3, Alphabet Box 0.2, Nebula Guard, Paddle Rally, and Z Warp Dungeon with the Master Z update, along with the utilities and examples. [Duck Skies standalone game and screenshot](../Duck-Skies/README.md).
+
 ## UTM virtual machine
 
 [Download and unzip the Save State UTM bundle](./GlyphJet-OS-Z-Warp-Dungeon-Save-State.zip?raw=true), open `GlyphJet-OS-0.6.8-Dungeon-Save.utm` in UTM, and start the VM.

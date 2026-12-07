@@ -143,6 +143,12 @@ GlyphJet OS is the new name for this repository’s hobby operating system. Vers
 
 [Download the current GlyphJet OS VM and source](./GlyphJet-OS-0.6.8/README.md)
 
+[Download the all-games UTM bundle with Duck Skies](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Duck-Skies-UTM.zip?raw=true)
+
+### Duck Skies
+
+Move the `O` and shoot the flying `D` ducks through five levels. [Standalone game, NASM source, and screenshot](./Duck-Skies/README.md).
+
 ### War Bets
 
 Pick the red or pink army, place a $100 fictional bet, and watch the
