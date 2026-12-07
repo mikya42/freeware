@@ -80,7 +80,9 @@ Enter `files` and open `GAMES/`, or launch directly from the shell.
 
 | Command | Program |
 |---|---|
-| `run WARBETS.FEX` | War Bets (War Bets bundle) |
+| `run WARBETS.FEX` | War Bets |
+| `run DUCKSKY.FEX` | Duck Skies |
+| `run STEALCAR.FEX` | Steal A Car |
 | `alphabet` | Alphabet Box 0.2 |
 | `run ZDUNGEON.FEX` | Z Warp Dungeon |
 | `run NEBULA.FEX` | Nebula Guard |
@@ -92,8 +94,9 @@ Enter `files` and open `GAMES/`, or launch directly from the shell.
 | `run HELLO.FEX` | Hello demo |
 | `run ECHO.FEX` | Keyboard echo demo |
 
-Both new games are preinstalled. The assembler source and input examples
-are still included. Use a terminal at least 48 columns by 23 rows.
+The all-games UTM bundle includes every program in this table. See the
+[games and apps catalog](../GAMES-AND-APPS.md#glyphjet-os-games) for screenshots.
+The assembler source and input examples are included. Use a terminal at least 48 columns by 23 rows.
 
 ## Folders and Pong
 

@@ -1,6 +1,6 @@
 # Michael Mangine’s Freeware
 
-[Download the entire repository as a ZIP](https://github.com/mikya42/freeware/archive/refs/heads/main.zip) · [Browse all downloads](./DOWNLOADS.md)
+[Download the entire repository as a ZIP](https://github.com/mikya42/freeware/archive/refs/heads/main.zip) · [Browse all downloads](./DOWNLOADS.md) · [Games and apps with screenshots](./GAMES-AND-APPS.md) · [Wiki catalog](https://github.com/mikya42/freeware/wiki/Games-and-Apps)
 
 The download index includes Mac apps, Windows 95 utilities, GlyphJet OS builds for UTM and Pocket386, PanelScript games, and individual project files.
 
@@ -27,6 +27,12 @@ PanelScript is an event-driven programming language for interactive browser apps
 Convert one or more BIN/CUE CD-ROM data images to ISO on an Apple silicon Mac. Unzip the download, open **BIN-CUE to ISO.app**, and select the `.cue` files. Keep the matching `.bin` files beside them. Choose an output folder and click **Convert**. ISO files contain the supported data tracks. CD audio tracks are omitted.
 
 [Download BIN-CUE to ISO for Mac](./BIN-CUE-to-ISO-for-Mac.zip?raw=true)
+
+## Win95 MP3 Converter
+
+Convert MP3s on an Apple silicon Mac for playback in a Windows 95-compatible player.
+
+[Setup guide and download](./Windows-95-MP3-Converter/README.md)
 
 ## Team Card Checklist
 

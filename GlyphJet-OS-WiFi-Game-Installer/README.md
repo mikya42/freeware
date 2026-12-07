@@ -4,13 +4,11 @@
 
 ## Screenshots
 
-These software previews render the handheld screens. The pairing key is an example.
+These software previews render the handheld screens. The pairing key is an example. The previews use the earlier FUN OS name.
 
 | Game menu | Wi-Fi install | Star Dash |
 | --- | --- | --- |
-| The screenshots below were captured before the GlyphJet OS rename.
-
-![Menu with Star Dash selected](screenshots/handheld-menu.png) | ![Wi-Fi setup screen with sample pairing details](screenshots/wifi-install.png) | ![Star Dash gameplay](screenshots/star-dash.png) |
+| ![Menu with Star Dash selected](screenshots/handheld-menu.png) | ![Wi-Fi setup screen with sample pairing details](screenshots/wifi-install.png) | ![Star Dash gameplay](screenshots/star-dash.png) |
 
 Use this package with the XiaoMiao ESP32 running the MicroPython version
 of GlyphJet OS Handheld. The Mac installer uses Python 3 and the macOS file

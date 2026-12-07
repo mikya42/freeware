@@ -3,6 +3,8 @@
 [Download the preinstalled UTM bundle](../GlyphJet-OS-0.6.8/GlyphJet-OS-War-Bets-UTM.zip?raw=true).
 Unzip it, open `GlyphJet-OS-0.6.8-War-Bets.utm` in UTM, and click Play.
 
+![War Bets running in GlyphJet OS during a battle](../screenshots/war-bets.png)
+
 ## War Bets
 
 Type `run WARBETS.FEX` or open War Bets in the GAMES directory. Choose
