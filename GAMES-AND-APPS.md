@@ -146,7 +146,7 @@ Clear full rows on a 10×20 board and progress through ten speed levels. Enter `
 
 ### Steal A Car 0.4.1
 
-Evade police and gangs. Selling a car at the Chop Shop earns $100 and puts you back on foot. Enter `run STEALCAR.FEX`.
+Evade police and gangs. Selling a car at the Chop Shop earns $100 and puts you back on foot. Press **S** to save, **L** to load, and **B** to go back. Enter `run STEALCAR.FEX`.
 
 [Guide and files](./Steal-A-Car/README.md)
 

@@ -3,6 +3,7 @@ bits 32
 org 0x40000000
 db 'FEX1'
 dd start - $$
+dd 0x31534353 ; Steal A Car checkpoint format
 
 %define X dword [ebp-4]
 %define Y dword [ebp-8]
@@ -20,11 +21,11 @@ dd start - $$
 ; Hostile records reuse the police position/projectile fields at a different offset.
 %define GANG_HP dword [ebp+esi-196]
 %define GANG_BYTES 28
-%define KING -300
-%define STREET_FIRST -272
-%define ESCORT_FIRST -160
-%define GODFATHER -104
-%define GANG_END -76
+%define KING -224
+%define STREET_FIRST -196
+%define ESCORT_FIRST -84
+%define GODFATHER -28
+%define GANG_END 0
 %define SHOP_LEFT 35
 %define SHOP_RIGHT 42
 %define SHOP_Y 6
@@ -55,12 +56,18 @@ dd start - $$
 %define MIN_Y 3
 %define MAX_Y 15
 %define FRAME_TICKS 8
+%define STATE_BYTES 444
+%define SAVE_FLAG dword [ebp-448]
+%define SAVE_BUFFER [ebp-892]
 
 start:
     mov ebp, esp
     cld
-    sub esp, 520
+    sub esp, 892
+    mov ecx, 112
+    lea edi, [ebp-448]
     xor eax, eax
+    rep stosd
     int 0x80
     xor eax, 0x51f83a25
     mov RNG, eax
@@ -111,6 +118,12 @@ game:
     call key
     cmp al, 'q'
     je quit
+    cmp al, 's'
+    je save_state
+    cmp al, 'l'
+    je load_state
+    cmp al, 'b'
+    je state_menu
     cmp MODE, 3
     jb .live
     cmp al, 10
@@ -134,7 +147,7 @@ game:
     je .right
     cmp al, 'w'
     je .up
-    cmp al, 's'
+    cmp al, 'x'
     jne .time
     inc ecx
     jmp .vertical_move
@@ -214,6 +227,92 @@ game:
     call draw
     jmp game
 
+state_menu:
+    call clear_screen
+    mov esi, menu_text
+    call string
+.wait:
+    call key
+    cmp al, 'q'
+    je quit
+    cmp al, 's'
+    je save_state
+    cmp al, 'l'
+    je load_state
+    cmp al, 'b'
+    jne .wait
+    call clear_screen
+    xor eax, eax
+    int 0x80
+    mov NEXT, eax
+    call draw
+    jmp game
+
+save_state:
+    lea esi, [ebp-444]
+    lea edi, SAVE_BUFFER
+    call copy_state
+    mov SAVE_FLAG, 1
+    lea ebx, SAVE_BUFFER
+    mov eax, 22
+    int 0x80
+    mov esi, saved_text
+    test eax, eax
+    jz state_result
+    mov SAVE_FLAG, 2
+    mov esi, memory_text
+    jmp state_result
+
+load_state:
+    cmp SAVE_FLAG, 2
+    je .restore
+    lea ebx, SAVE_BUFFER
+    mov eax, 23
+    int 0x80
+    test eax, eax
+    jz .restore
+    mov esi, missing_text
+    cmp SAVE_FLAG, 0
+    je state_result
+.restore:
+    cmp SAVE_FLAG, 2
+    je .copy
+    mov SAVE_FLAG, 1
+.copy:
+    lea esi, SAVE_BUFFER
+    lea edi, [ebp-444]
+    call copy_state
+    mov ESCAPE, 0
+    mov esi, loaded_text
+    jmp state_result
+
+state_result:
+    call clear_screen
+    call string
+    mov esi, back_text
+    call string
+.wait:
+    call key
+    cmp al, 'q'
+    je quit
+    cmp al, 'b'
+    jne .wait
+    jmp state_menu
+
+copy_state:
+    mov ecx, 111
+    rep movsd
+    ret
+
+clear_screen:
+    mov eax, 7
+    int 0x80
+    mov ebx, 1
+    mov ecx, 1
+    call cursor
+    mov ebx, 250
+    jmp color
+
 quit:
     mov eax, 1
     xor ebx, ebx
@@ -271,7 +370,7 @@ key:
     cmp al, 'B'
     jne .ignore
 .down:
-    mov al, 's'
+    mov al, 'x'
     ret
 .left:
     mov al, 'a'
@@ -1100,6 +1199,13 @@ draw:
     call string
     call draw_bosses
     mov ebx, 1
+    mov ecx, 22
+    call cursor
+    mov ebx, 250
+    call color
+    mov esi, save_controls
+    call string
+    mov ebx, 1
     mov ecx, 20
     call cursor
     mov esi, blank
@@ -1267,7 +1373,14 @@ map db '+------------------------------------------+',10
     db '+------------------------------------------+',0
 blank times 46 db ' '
       db 0
-controls db 'WASD/arrows  Space fire  P park  Q quit',0
+controls db 'Arrows/WAXD Space fire P park Q quit',0
+save_controls db 'S Save State  L Load State  B Menu',0
+menu_text db 'STEAL A CAR 0.4.1',10,10,'S Save State  L Load State  B Back',10,0
+saved_text db 'State saved to disk.',0
+memory_text db 'State saved for this session only.',0
+loaded_text db 'State loaded.',0
+missing_text db 'No saved state available.',0
+back_text db 10,10,'B Back',0
 walking db '@ ON FOOT: Walk into M/F or a C car.',0
 driving db 'DRIVING: Fire in your last direction.',0
 police_down db 'Pursuit cleared. P to park.',0

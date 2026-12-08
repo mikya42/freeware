@@ -24,9 +24,9 @@ Booting on a physical Pocket386 remains unverified.
 
 ## All-games UTM bundle
 
-[Download GlyphJet OS 0.6.8 with ten games and apps](./GlyphJet-OS-0.6.8-All-Games-and-Apps-Steal-A-Car-0.4.1-UTM.zip?raw=true). Unzip it, open `GlyphJet-OS-0.6.8-Steal-A-Car-0.4.1.utm` in UTM, and click **Play**. Enter `files` and open **GAMES**, or enter `run STEALCAR.FEX` to start Steal A Car.
+[Download GlyphJet OS 0.6.8 with ten games and apps](./GlyphJet-OS-0.6.8-All-Games-and-Apps-Steal-A-Car-0.4.1-Save-State-UTM.zip?raw=true). Unzip it, open `GlyphJet-OS-0.6.8-Steal-A-Car-0.4.1.utm` in UTM, and click **Play**. Enter `files` and open **GAMES**, or enter `run STEALCAR.FEX` to start Steal A Car.
 
-The bundle includes Steal A Car 0.4.1, Perihelion Rescue, Ion Sortie, Stackline, Duck Skies, War Bets, Alphabet Box 0.2, Nebula Guard, Paddle Rally, and Z Warp Dungeon with the Master Z update. The file manager, USB installer, assembler, text viewer, and demos are installed.
+The bundle includes Steal A Car 0.4.1, Perihelion Rescue, Ion Sortie, Stackline, Duck Skies, War Bets, Alphabet Box 0.2, Nebula Guard, Paddle Rally, and Z Warp Dungeon with the Master Z update. The file manager, USB installer, assembler, text viewer, and demos are installed. Steal A Car supports disk-backed checkpoints with **S** to save, **L** to load, and **B** to go back.
 
 ## UTM virtual machine
 
@@ -163,4 +163,4 @@ carry through portals. Respawning resets health to 100% and armor to 0%.
 
 ## Steal A Car 0.4.1
 
-[Download the Steal A Car UTM bundle](./GlyphJet-OS-0.6.8-All-Games-and-Apps-Steal-A-Car-0.4.1-UTM.zip?raw=true) and enter `run STEALCAR.FEX`. Visit the [game page](../Steal-A-Car/README.md) for the standalone executable, source, controls, and gameplay screenshot.
+[Download the Steal A Car UTM bundle](./GlyphJet-OS-0.6.8-All-Games-and-Apps-Steal-A-Car-0.4.1-Save-State-UTM.zip?raw=true) and enter `run STEALCAR.FEX`. Visit the [game page](../Steal-A-Car/README.md) for the standalone executable, source, controls, and gameplay screenshot.

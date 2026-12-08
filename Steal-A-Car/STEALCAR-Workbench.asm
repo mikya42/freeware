@@ -5,6 +5,7 @@ bits 32
 org 0x40000000
   db "FEX1"
   dd start - $$
+  dd 0x31534353
 
 ; Hostile records reuse the police position/projectile fields at a different offset.
 ; ESI is the byte offset of the police car being updated or drawn.
@@ -12,8 +13,11 @@ org 0x40000000
 start:
   mov ebp,esp
   cld
-  sub esp,520
+  sub esp,892
+  mov ecx,112
+  lea edi,[ebp+-448]
   xor eax,eax
+  db 243,171 ; rep stosd
   int 0x80
   xor eax,0x51f83a25
   mov [ebp+-28],eax
@@ -40,13 +44,13 @@ restart:
   mov [ebp+-44],eax
   db 199,69,208,0,0,0,0 ; mov dword [ebp-48], 0
   db 199,69,128,0,0,0,0 ; mov dword [ebp-128], 0
-  mov esi,-300
+  mov esi,-224
 restart_clear_enemies:
-  db 199,132,53,36,255,255,255,0,0,0,0 ; mov dword [ebp+esi-220], 0
-  db 199,132,53,44,255,255,255,0,0,0,0 ; mov dword [ebp+esi-212], 0
-  db 199,132,53,60,255,255,255,0,0,0,0 ; mov dword [ebp+esi-196], 0
+  db 199,132,53,36,255,255,255,0,0,0,0
+  db 199,132,53,44,255,255,255,0,0,0,0
+  db 199,132,53,60,255,255,255,0,0,0,0
   add esi,28
-  cmp esi,-76
+  cmp esi,0
   jl restart_clear_enemies
   db 49,255 ; xor edi, edi
 restart_people:
@@ -64,6 +68,12 @@ game:
   call key
   cmp al,'q'
   je quit
+  cmp al,'s'
+  je save_state
+  cmp al,'l'
+  je load_state
+  cmp al,'b'
+  je state_menu
   db 131,125,240,3 ; cmp dword [ebp-16], 3
   jb game_live
   cmp al,10
@@ -87,7 +97,7 @@ game_movement:
   je game_right
   cmp al,'w'
   je game_up
-  cmp al,'s'
+  cmp al,'x'
   jne game_time
   inc ecx
   jmp game_vertical_move
@@ -167,6 +177,92 @@ game_draw:
   call draw
   jmp game
 
+state_menu:
+  call clear_screen
+  mov esi,menu_text
+  call string
+state_menu_wait:
+  call key
+  cmp al,'q'
+  je quit
+  cmp al,'s'
+  je save_state
+  cmp al,'l'
+  je load_state
+  cmp al,'b'
+  jne state_menu_wait
+  call clear_screen
+  xor eax,eax
+  int 0x80
+  mov [ebp+-24],eax
+  call draw
+  jmp game
+
+save_state:
+  db 141,181,68,254,255,255 ; lea esi, [ebp-444]
+  lea edi,[ebp+-892]
+  call copy_state
+  db 199,133,64,254,255,255,1,0,0,0 ; mov dword [ebp-448], 1
+  db 141,157,132,252,255,255 ; lea ebx, [ebp-892]
+  mov eax,22
+  int 0x80
+  mov esi,saved_text
+  test eax,eax
+  jz state_result
+  db 199,133,64,254,255,255,2,0,0,0 ; mov dword [ebp-448], 2
+  mov esi,memory_text
+  jmp state_result
+
+load_state:
+  db 131,189,64,254,255,255,2 ; cmp dword [ebp-448], 2
+  je load_state_restore
+  db 141,157,132,252,255,255 ; lea ebx, [ebp-892]
+  mov eax,23
+  int 0x80
+  test eax,eax
+  jz load_state_restore
+  mov esi,missing_text
+  db 131,189,64,254,255,255,0 ; cmp dword [ebp-448], 0
+  je state_result
+load_state_restore:
+  db 131,189,64,254,255,255,2 ; cmp dword [ebp-448], 2
+  je load_state_copy
+  db 199,133,64,254,255,255,1,0,0,0 ; mov dword [ebp-448], 1
+load_state_copy:
+  db 141,181,132,252,255,255 ; lea esi, [ebp-892]
+  lea edi,[ebp+-444]
+  call copy_state
+  db 199,69,200,0,0,0,0 ; mov dword [ebp-56], 0
+  mov esi,loaded_text
+  jmp state_result
+
+state_result:
+  call clear_screen
+  call string
+  mov esi,back_text
+  call string
+state_result_wait:
+  call key
+  cmp al,'q'
+  je quit
+  cmp al,'b'
+  jne state_result_wait
+  jmp state_menu
+
+copy_state:
+  mov ecx,111
+  db 243,165 ; rep movsd
+  ret
+
+clear_screen:
+  mov eax,7
+  int 0x80
+  mov ebx,1
+  mov ecx,1
+  call cursor
+  mov ebx,250
+  jmp color
+
 quit:
   mov eax,1
   xor ebx,ebx
@@ -224,7 +320,7 @@ key_direction:
   cmp al,'B'
   jne key_ignore
 key_down:
-  mov al,'s'
+  mov al,'x'
   ret
 key_left:
   mov al,'a'
@@ -240,7 +336,7 @@ key_ignore:
   ret
 
 random:
-  db 105,69,228,13,102,25,0 ; imul eax, dword [ebp-28], 1664525
+  db 105,69,228,13,102,25,0
   add eax,1013904223
   mov [ebp+-28],eax
   shr eax,16
@@ -260,11 +356,11 @@ spawn_person:
 spawn_person_store:
   cmp eax,6
   jne spawn_person_write
-  db 128,124,189,168,35 ; cmp byte [(ebp-88)+edi*4], 35
+  db 128,124,189,168,35
   jb spawn_person_write
-  db 198,68,189,168,34 ; mov byte [(ebp-88)+edi*4], 35-1
+  db 198,68,189,168,34
 spawn_person_write:
-  db 136,68,189,169 ; mov [(ebp-88)+edi*4+1], al
+  db 136,68,189,169
   ret
 
 ; EDI is the traffic slot. Returns EBX=x and ECX=y.
@@ -292,10 +388,10 @@ interactions:
   jne interactions_done
   db 49,255 ; xor edi, edi
 interactions_person:
-  db 15,182,68,189,168 ; movzx eax, byte [(ebp-88)+edi*4]
+  db 15,182,68,189,168
   db 59,69,252 ; cmp eax, dword [ebp-4]
   jne interactions_next_person
-  db 15,182,68,189,169 ; movzx eax, byte [(ebp-88)+edi*4+1]
+  db 15,182,68,189,169
   db 59,69,248 ; cmp eax, dword [ebp-8]
   jne interactions_next_person
   call random
@@ -340,8 +436,8 @@ start_chase:
   db 49,246 ; xor esi, esi
   xor ecx,ecx
 start_chase_spawn:
-  db 199,132,53,36,255,255,255,0,0,0,0 ; mov dword [ebp+esi-220], 0
-  db 199,132,53,44,255,255,255,0,0,0,0 ; mov dword [ebp+esi-212], 0
+  db 199,132,53,36,255,255,255,0,0,0,0
+  db 199,132,53,44,255,255,255,0,0,0,0
   db 133,255 ; test edi, edi
   jz start_chase_next
   mov eax,41
@@ -349,9 +445,9 @@ start_chase_spawn:
   jb start_chase_place
   mov eax,4
 start_chase_place:
-  db 137,132,53,36,255,255,255 ; mov dword [ebp+esi-220], eax
+  db 137,132,53,36,255,255,255
   db 141,68,73,4 ; lea eax, [ecx+ecx*2+4]
-  db 137,132,53,40,255,255,255 ; mov dword [ebp+esi-216], eax
+  db 137,132,53,40,255,255,255
   dec edi
 start_chase_next:
   inc ecx
@@ -429,15 +525,15 @@ exit_car_store:
 spawn_encounters:
   db 131,125,208,0 ; cmp dword [ebp-48], 0
   jne spawn_encounters_king
-  db 129,125,244,64,66,15,0 ; cmp dword [ebp-12], 1000000
+  db 129,125,244,64,66,15,0
   jb spawn_encounters_king
   db 199,69,208,1,0,0,0 ; mov dword [ebp-48], 1
-  mov esi,-104
+  mov esi,-28
   mov edx,1000
   call spawn_gang_member
 spawn_encounters_king:
-  mov esi,-300
-  db 131,188,53,36,255,255,255,0 ; cmp dword [ebp+esi-220], 0
+  mov esi,-224
+  db 131,188,53,36,255,255,255,0
   jne spawn_encounters_street
   mov eax,[ebp+-40]
   db 57,69,244 ; cmp dword [ebp-12], eax
@@ -447,13 +543,13 @@ spawn_encounters_king:
   db 129,69,216,232,3,0,0 ; add dword [ebp-40], 1000
   mov edx,100
   call spawn_gang_member
-  mov esi,-160
+  mov esi,-84
 spawn_encounters_escort:
   ; Refresh the escort for each new Kingpin.
   mov edx,1
   call spawn_gang_member
   add esi,28
-  cmp esi,-104
+  cmp esi,-28
   jl spawn_encounters_escort
 spawn_encounters_street:
   db 131,125,240,0 ; cmp dword [ebp-16], 0
@@ -469,9 +565,9 @@ spawn_encounters_street:
   call random
   and eax,3
   db 141,120,1 ; lea edi, [eax+1]
-  mov esi,-272
+  mov esi,-196
 spawn_encounters_spawn:
-  db 131,188,53,36,255,255,255,0 ; cmp dword [ebp+esi-220], 0
+  db 131,188,53,36,255,255,255,0
   jne spawn_encounters_next
   mov edx,1
   call spawn_gang_member
@@ -479,19 +575,19 @@ spawn_encounters_spawn:
   jz spawn_encounters_done
 spawn_encounters_next:
   add esi,28
-  cmp esi,-160
+  cmp esi,-84
   jl spawn_encounters_spawn
 spawn_encounters_done:
   ret
 
 ; ESI selects a record and EDX gives its starting HP.
 spawn_gang_member:
-  db 137,148,53,60,255,255,255 ; mov dword [ebp+esi-196], edx
-  db 199,132,53,44,255,255,255,0,0,0,0 ; mov dword [ebp+esi-212], 0
-  db 199,132,53,36,255,255,255,3,0,0,0 ; mov dword [ebp+esi-220], 3
+  db 137,148,53,60,255,255,255
+  db 199,132,53,44,255,255,255,0,0,0,0
+  db 199,132,53,36,255,255,255,3,0,0,0
   db 131,125,252,23 ; cmp dword [ebp-4], 23
   jae spawn_gang_member_row
-  db 199,132,53,36,255,255,255,42,0,0,0 ; mov dword [ebp+esi-220], 42
+  db 199,132,53,36,255,255,255,42,0,0,0
 spawn_gang_member_row:
   call random
   and eax,7
@@ -500,49 +596,49 @@ spawn_gang_member_row:
   db 1,200 ; add eax, ecx
   and eax,7
   add eax,7
-  db 137,132,53,40,255,255,255 ; mov dword [ebp+esi-216], eax
+  db 137,132,53,40,255,255,255
   ret
 
 check_gang_shots:
-  mov esi,-300
+  mov esi,-224
 check_gang_shots_enemy:
   mov eax,[ebp+-100]
   test eax,eax
   jz check_gang_shots_done
-  db 59,132,53,36,255,255,255 ; cmp eax, dword [ebp+esi-220]
+  db 59,132,53,36,255,255,255
   jne check_gang_shots_next
   mov eax,[ebp+-104]
-  db 59,132,53,40,255,255,255 ; cmp eax, dword [ebp+esi-216]
+  db 59,132,53,40,255,255,255
   jne check_gang_shots_next
   db 199,69,156,0,0,0,0 ; mov dword [ebp-100], 0
-  db 131,172,53,60,255,255,255,10 ; sub dword [ebp+esi-196], 10
+  db 131,172,53,60,255,255,255,10
   jg check_gang_shots_done
-  db 199,132,53,60,255,255,255,0,0,0,0 ; mov dword [ebp+esi-196], 0
-  db 199,132,53,36,255,255,255,0,0,0,0 ; mov dword [ebp+esi-220], 0
-  db 199,132,53,44,255,255,255,0,0,0,0 ; mov dword [ebp+esi-212], 0
-  cmp esi,-104
+  db 199,132,53,60,255,255,255,0,0,0,0
+  db 199,132,53,36,255,255,255,0,0,0,0
+  db 199,132,53,44,255,255,255,0,0,0,0
+  cmp esi,-28
   jne check_gang_shots_done
   db 199,69,240,5,0,0,0 ; mov dword [ebp-16], 5
   ret
 check_gang_shots_next:
   add esi,28
-  cmp esi,-76
+  cmp esi,0
   jl check_gang_shots_enemy
 check_gang_shots_done:
   ret
 
 update_gangs:
-  mov esi,-300
+  mov esi,-224
 update_gangs_enemy:
-  db 131,188,53,36,255,255,255,0 ; cmp dword [ebp+esi-220], 0
+  db 131,188,53,36,255,255,255,0
   je update_gangs_next
-  cmp esi,-300
+  cmp esi,-224
   je update_gangs_active
-  cmp esi,-104
+  cmp esi,-28
   je update_gangs_active
   db 131,125,240,0 ; cmp dword [ebp-16], 0
   je update_gangs_active
-  db 199,132,53,44,255,255,255,0,0,0,0 ; mov dword [ebp+esi-212], 0
+  db 199,132,53,44,255,255,255,0,0,0,0
   jmp update_gangs_next
 update_gangs_active:
   call gang_attack
@@ -551,57 +647,57 @@ update_gangs_active:
   call gang_pursuit
 update_gangs_next:
   add esi,28
-  cmp esi,-76
+  cmp esi,0
   jl update_gangs_enemy
 update_gangs_done:
   ret
 
 gang_attack:
-  db 131,188,53,44,255,255,255,0 ; cmp dword [ebp+esi-212], 0
+  db 131,188,53,44,255,255,255,0
   jne gang_attack_flying
   mov eax,esi
   add eax,[ebp+-20]
   mov ecx,15
-  cmp esi,-104
+  cmp esi,-28
   jne gang_attack_cooldown
   mov ecx,63
 gang_attack_cooldown:
   db 133,200 ; test eax, ecx
   jnz gang_attack_done
   call launch
-  db 131,188,53,44,255,255,255,0 ; cmp dword [ebp+esi-212], 0
+  db 131,188,53,44,255,255,255,0
   je gang_attack_done
   jmp gang_attack_move
 gang_attack_flying:
   call gang_hit_player
-  db 131,188,53,44,255,255,255,0 ; cmp dword [ebp+esi-212], 0
+  db 131,188,53,44,255,255,255,0
   je gang_attack_done
 gang_attack_move:
-  db 139,132,53,52,255,255,255 ; mov eax, dword [ebp+esi-204]
-  db 1,132,53,44,255,255,255 ; add dword [ebp+esi-212], eax
-  db 139,132,53,56,255,255,255 ; mov eax, dword [ebp+esi-200]
-  db 1,132,53,48,255,255,255 ; add dword [ebp+esi-208], eax
-  db 131,188,53,44,255,255,255,2 ; cmp dword [ebp+esi-212], 2
+  db 139,132,53,52,255,255,255
+  db 1,132,53,44,255,255,255
+  db 139,132,53,56,255,255,255
+  db 1,132,53,48,255,255,255
+  db 131,188,53,44,255,255,255,2
   jb gang_attack_remove
-  db 131,188,53,44,255,255,255,43 ; cmp dword [ebp+esi-212], 43
+  db 131,188,53,44,255,255,255,43
   ja gang_attack_remove
-  db 131,188,53,48,255,255,255,3 ; cmp dword [ebp+esi-208], 3
+  db 131,188,53,48,255,255,255,3
   jb gang_attack_remove
-  db 131,188,53,48,255,255,255,15 ; cmp dword [ebp+esi-208], 15
+  db 131,188,53,48,255,255,255,15
   jbe gang_hit_player
 gang_attack_remove:
-  db 199,132,53,44,255,255,255,0,0,0,0 ; mov dword [ebp+esi-212], 0
+  db 199,132,53,44,255,255,255,0,0,0,0
 gang_attack_done:
   ret
 
 gang_hit_player:
-  db 139,132,53,44,255,255,255 ; mov eax, dword [ebp+esi-212]
+  db 139,132,53,44,255,255,255
   db 59,69,252 ; cmp eax, dword [ebp-4]
   jne gang_hit_player_done
-  db 139,132,53,48,255,255,255 ; mov eax, dword [ebp+esi-208]
+  db 139,132,53,48,255,255,255
   db 59,69,248 ; cmp eax, dword [ebp-8]
   jne gang_hit_player_done
-  db 199,132,53,44,255,255,255,0,0,0,0 ; mov dword [ebp+esi-212], 0
+  db 199,132,53,44,255,255,255,0,0,0,0
   db 131,109,220,10 ; sub dword [ebp-36], 10
   jne gang_hit_player_done
   db 199,69,240,4,0,0,0 ; mov dword [ebp-16], 4
@@ -612,9 +708,9 @@ gang_pursuit:
   db 247,69,236,7,0,0,0 ; test dword [ebp-20], 7
   jnz gang_pursuit_done
   mov eax,[ebp+-4]
-  db 43,132,53,36,255,255,255 ; sub eax, dword [ebp+esi-220]
+  db 43,132,53,36,255,255,255
   mov edx,[ebp+-8]
-  db 43,148,53,40,255,255,255 ; sub edx, dword [ebp+esi-216]
+  db 43,148,53,40,255,255,255
   mov ecx,eax
   test ecx,ecx
   jns gang_pursuit_abs_y
@@ -628,7 +724,7 @@ gang_pursuit_spacing:
   db 1,217 ; add ecx, ebx
   cmp ecx,3
   jbe gang_pursuit_done
-  cmp esi,-104
+  cmp esi,-28
   jne gang_pursuit_axis
   ; Closing slowly leaves room to dodge during the final fight.
   db 247,69,236,8,0,0,0 ; test dword [ebp-20], 8
@@ -645,61 +741,61 @@ gang_pursuit_horizontal:
   db 15,159,193 ; setg cl
   db 15,182,201 ; movzx ecx, cl
   db 141,12,77,255,255,255,255 ; lea ecx, [ecx*2-1]
-  db 1,140,53,36,255,255,255 ; add dword [ebp+esi-220], ecx
+  db 1,140,53,36,255,255,255
   ret
 gang_pursuit_vertical:
   test edx,edx
   db 15,159,193 ; setg cl
   db 15,182,201 ; movzx ecx, cl
   db 141,12,77,255,255,255,255 ; lea ecx, [ecx*2-1]
-  db 1,140,53,40,255,255,255 ; add dword [ebp+esi-216], ecx
+  db 1,140,53,40,255,255,255
 gang_pursuit_done:
   ret
 
 update_police:
-  db 131,188,53,36,255,255,255,0 ; cmp dword [ebp+esi-220], 0
+  db 131,188,53,36,255,255,255,0
   je update_police_done
   db 131,125,240,2 ; cmp dword [ebp-16], 2
   je update_police_pursue
-  db 131,188,53,44,255,255,255,0 ; cmp dword [ebp+esi-212], 0
+  db 131,188,53,44,255,255,255,0
   jne update_police_fly
   db 247,69,236,7,0,0,0 ; test dword [ebp-20], 7
   jnz update_police_pursue
   call launch
-  db 131,188,53,44,255,255,255,0 ; cmp dword [ebp+esi-212], 0
+  db 131,188,53,44,255,255,255,0
   je update_police_pursue
 update_police_fly:
-  db 139,132,53,52,255,255,255 ; mov eax, dword [ebp+esi-204]
-  db 1,132,53,44,255,255,255 ; add dword [ebp+esi-212], eax
-  db 139,132,53,56,255,255,255 ; mov eax, dword [ebp+esi-200]
-  db 1,132,53,48,255,255,255 ; add dword [ebp+esi-208], eax
-  db 131,188,53,44,255,255,255,2 ; cmp dword [ebp+esi-212], 2
+  db 139,132,53,52,255,255,255
+  db 1,132,53,44,255,255,255
+  db 139,132,53,56,255,255,255
+  db 1,132,53,48,255,255,255
+  db 131,188,53,44,255,255,255,2
   jb update_police_remove
-  db 131,188,53,44,255,255,255,43 ; cmp dword [ebp+esi-212], 43
+  db 131,188,53,44,255,255,255,43
   ja update_police_remove
-  db 131,188,53,48,255,255,255,3 ; cmp dword [ebp+esi-208], 3
+  db 131,188,53,48,255,255,255,3
   jb update_police_remove
-  db 131,188,53,48,255,255,255,15 ; cmp dword [ebp+esi-208], 15
+  db 131,188,53,48,255,255,255,15
   ja update_police_remove
-  db 139,132,53,44,255,255,255 ; mov eax, dword [ebp+esi-212]
+  db 139,132,53,44,255,255,255
   db 59,69,252 ; cmp eax, dword [ebp-4]
   jne update_police_pursue
-  db 139,132,53,48,255,255,255 ; mov eax, dword [ebp+esi-208]
+  db 139,132,53,48,255,255,255
   db 59,69,248 ; cmp eax, dword [ebp-8]
   jne update_police_pursue
   db 199,69,240,2,0,0,0 ; mov dword [ebp-16], 2
   db 199,69,156,0,0,0,0 ; mov dword [ebp-100], 0
-  db 199,132,53,44,255,255,255,0,0,0,0 ; mov dword [ebp+esi-212], 0
+  db 199,132,53,44,255,255,255,0,0,0,0
   ret
 update_police_remove:
-  db 199,132,53,44,255,255,255,0,0,0,0 ; mov dword [ebp+esi-212], 0
+  db 199,132,53,44,255,255,255,0,0,0,0
 update_police_pursue:
   db 247,69,236,3,0,0,0 ; test dword [ebp-20], 3
   jnz update_police_done
   mov eax,[ebp+-4]
-  db 43,132,53,36,255,255,255 ; sub eax, dword [ebp+esi-220]
+  db 43,132,53,36,255,255,255
   mov edx,[ebp+-8]
-  db 43,148,53,40,255,255,255 ; sub edx, dword [ebp+esi-216]
+  db 43,148,53,40,255,255,255
   db 131,125,240,2 ; cmp dword [ebp-16], 2
   je update_police_step
   ; Hold a two-tile gap while the target is still driving.
@@ -729,21 +825,21 @@ update_police_horizontal:
   db 15,159,193 ; setg cl
   db 15,182,201 ; movzx ecx, cl
   db 141,12,77,255,255,255,255 ; lea ecx, [ecx*2-1]
-  db 1,140,53,36,255,255,255 ; add dword [ebp+esi-220], ecx
+  db 1,140,53,36,255,255,255
   jmp update_police_check_arrest
 update_police_vertical:
   test edx,edx
   db 15,159,193 ; setg cl
   db 15,182,201 ; movzx ecx, cl
   db 141,12,77,255,255,255,255 ; lea ecx, [ecx*2-1]
-  db 1,140,53,40,255,255,255 ; add dword [ebp+esi-216], ecx
+  db 1,140,53,40,255,255,255
 update_police_check_arrest:
   db 131,125,240,2 ; cmp dword [ebp-16], 2
   jne update_police_done
-  db 139,132,53,36,255,255,255 ; mov eax, dword [ebp+esi-220]
+  db 139,132,53,36,255,255,255
   db 59,69,252 ; cmp eax, dword [ebp-4]
   jne update_police_done
-  db 139,132,53,40,255,255,255 ; mov eax, dword [ebp+esi-216]
+  db 139,132,53,40,255,255,255
   db 59,69,248 ; cmp eax, dword [ebp-8]
   jne update_police_done
   db 199,69,240,3,0,0,0 ; mov dword [ebp-16], 3
@@ -774,12 +870,12 @@ check_shot_hit:
   mov eax,[ebp+-100]
   test eax,eax
   jz check_shot_hit_done
-  db 59,132,53,36,255,255,255 ; cmp eax, dword [ebp+esi-220]
+  db 59,132,53,36,255,255,255
   jne check_shot_hit_done
   mov eax,[ebp+-104]
-  db 59,132,53,40,255,255,255 ; cmp eax, dword [ebp+esi-216]
+  db 59,132,53,40,255,255,255
   jne check_shot_hit_done
-  db 199,132,53,36,255,255,255,0,0,0,0 ; mov dword [ebp+esi-220], 0
+  db 199,132,53,36,255,255,255,0,0,0,0
   db 199,132,53,44,255,255,255,0,0,0,0 ; mov dword [ebp+esi-212], 0
   db 199,69,156,0,0,0,0 ; mov dword [ebp-100], 0
   db 255,77,224 ; dec dword [ebp-32]
@@ -789,9 +885,9 @@ check_shot_hit_done:
 ; Fire horizontally, vertically, or diagonally when aligned.
 launch:
   mov eax,[ebp+-4]
-  db 43,132,53,36,255,255,255 ; sub eax, dword [ebp+esi-220]
+  db 43,132,53,36,255,255,255
   mov edx,[ebp+-8]
-  db 43,148,53,40,255,255,255 ; sub edx, dword [ebp+esi-216]
+  db 43,148,53,40,255,255,255
   test eax,eax
   jz launch_aligned
   test edx,edx
@@ -809,20 +905,20 @@ launch_aligned:
   db 15,159,193 ; setg cl
   db 141,12,77,255,255,255,255 ; lea ecx, [ecx*2-1]
 launch_dx:
-  db 137,140,53,52,255,255,255 ; mov dword [ebp+esi-204], ecx
+  db 137,140,53,52,255,255,255
   xor ecx,ecx
   test edx,edx
   jz launch_dy
   db 15,159,193 ; setg cl
   db 141,12,77,255,255,255,255 ; lea ecx, [ecx*2-1]
 launch_dy:
-  db 137,140,53,56,255,255,255 ; mov dword [ebp+esi-200], ecx
-  db 11,140,53,52,255,255,255 ; or ecx, dword [ebp+esi-204]
+  db 137,140,53,56,255,255,255
+  db 11,140,53,52,255,255,255
   jz launch_done
-  db 139,132,53,36,255,255,255 ; mov eax, dword [ebp+esi-220]
-  db 137,132,53,44,255,255,255 ; mov dword [ebp+esi-212], eax
-  db 139,132,53,40,255,255,255 ; mov eax, dword [ebp+esi-216]
-  db 137,132,53,48,255,255,255 ; mov dword [ebp+esi-208], eax
+  db 139,132,53,36,255,255,255
+  db 137,132,53,44,255,255,255
+  db 139,132,53,40,255,255,255
+  db 137,132,53,48,255,255,255
 launch_done:
   ret
 
@@ -831,8 +927,8 @@ move_people:
 move_people_loop:
   call random
   and eax,7
-  db 15,182,92,189,168 ; movzx ebx, byte [(ebp-88)+edi*4]
-  db 15,182,76,189,169 ; movzx ecx, byte [(ebp-88)+edi*4+1]
+  db 15,182,92,189,168
+  db 15,182,76,189,169
   cmp eax,0
   je move_people_left
   cmp eax,1
@@ -915,8 +1011,8 @@ draw:
 
   db 49,255 ; xor edi, edi
 draw_person:
-  db 15,182,92,189,168 ; movzx ebx, byte [(ebp-88)+edi*4]
-  db 15,182,76,189,169 ; movzx ecx, byte [(ebp-88)+edi*4+1]
+  db 15,182,92,189,168
+  db 15,182,76,189,169
   call cursor
   mov ebx,220
   db 247,199,1,0,0,0 ; test edi, 1
@@ -964,15 +1060,15 @@ draw_police_car:
   db 131,188,53,36,255,255,255,0 ; cmp dword [ebp+esi-220], 0
   je draw_next_police
   call police_color
-  db 139,156,53,36,255,255,255 ; mov ebx, dword [ebp+esi-220]
-  db 139,140,53,40,255,255,255 ; mov ecx, dword [ebp+esi-216]
+  db 139,156,53,36,255,255,255
+  db 139,140,53,40,255,255,255
   call cursor
   mov ebx,'P'
   call put
   db 131,188,53,44,255,255,255,0 ; cmp dword [ebp+esi-212], 0
   je draw_next_police
-  db 139,156,53,44,255,255,255 ; mov ebx, dword [ebp+esi-212]
-  db 139,140,53,48,255,255,255 ; mov ecx, dword [ebp+esi-208]
+  db 139,156,53,44,255,255,255
+  db 139,140,53,48,255,255,255
   call cursor
   mov ebx,'*'
   call put
@@ -981,35 +1077,35 @@ draw_next_police:
   db 131,254,96 ; cmp esi, 24*4
   jb draw_police_car
 draw_gangs:
-  mov esi,-300
+  mov esi,-224
 draw_gang:
   db 131,188,53,36,255,255,255,0 ; cmp dword [ebp+esi-220], 0
   je draw_next_gang
   mov ebx,196
   call color
-  db 139,156,53,36,255,255,255 ; mov ebx, dword [ebp+esi-220]
-  db 139,140,53,40,255,255,255 ; mov ecx, dword [ebp+esi-216]
+  db 139,156,53,36,255,255,255
+  db 139,140,53,40,255,255,255
   call cursor
   mov ebx,'G'
-  cmp esi,-300
+  cmp esi,-224
   jne draw_godfather
   mov ebx,'K'
 draw_godfather:
-  cmp esi,-104
+  cmp esi,-28
   jne draw_enemy_glyph
   mov ebx,'H'
 draw_enemy_glyph:
   call put
   db 131,188,53,44,255,255,255,0 ; cmp dword [ebp+esi-212], 0
   je draw_next_gang
-  db 139,156,53,44,255,255,255 ; mov ebx, dword [ebp+esi-212]
-  db 139,140,53,48,255,255,255 ; mov ecx, dword [ebp+esi-208]
+  db 139,156,53,44,255,255,255
+  db 139,140,53,48,255,255,255
   call cursor
   mov ebx,'*'
   call put
 draw_next_gang:
   add esi,28
-  cmp esi,-76
+  cmp esi,0
   jl draw_gang
 draw_player_shot:
   db 131,125,156,0 ; cmp dword [ebp-100], 0
@@ -1052,6 +1148,13 @@ draw_player_glyph:
   mov esi,controls
   call string
   call draw_bosses
+  mov ebx,1
+  mov ecx,22
+  call cursor
+  mov ebx,250
+  call color
+  mov esi,save_controls
+  call string
   mov ebx,1
   mov ecx,20
   call cursor
@@ -1126,8 +1229,8 @@ draw_bosses:
   call cursor
   mov ebx,196
   call color
-  mov esi,-300
-  db 139,132,53,60,255,255,255 ; mov eax, dword [ebp+esi-196]
+  mov esi,-224
+  db 139,132,53,60,255,255,255
   test eax,eax
   jz draw_bosses_final
   push eax
@@ -1139,8 +1242,8 @@ draw_bosses_final:
   mov ebx,22
   mov ecx,19
   call cursor
-  mov esi,-104
-  db 139,132,53,60,255,255,255 ; mov eax, dword [ebp+esi-196]
+  mov esi,-28
+  db 139,132,53,60,255,255,255
   test eax,eax
   jz draw_bosses_done
   push eax
@@ -1219,7 +1322,21 @@ map:
 blank:
   db "                                              ",0
 controls:
-  db "WASD/arrows  Space fire  P park  Q quit",0
+  db "Arrows/WAXD Space fire P park Q quit",0
+save_controls:
+  db "S Save State  L Load State  B Menu",0
+menu_text:
+  db "STEAL A CAR 0.4.1",10,10,"S Save State  L Load State  B Back",10,0
+saved_text:
+  db "State saved to disk.",0
+memory_text:
+  db "State saved for this session only.",0
+loaded_text:
+  db "State loaded.",0
+missing_text:
+  db "No saved state available.",0
+back_text:
+  db 10,10,"B Back",0
 walking:
   db "@ ON FOOT: Walk into M/F or a C car.",0
 driving:
