@@ -1,15 +1,17 @@
-# Steal A Car 0.3 for GlyphJet OS
+# Steal A Car 0.4.1 for GlyphJet OS 0.6.8
 
-Steal A Car is a NASM Workbench arcade game for GlyphJet OS. Start on foot with $0 and bump into roaming `M` and `F` characters to collect fictional cash. Walk into a `C` car to take the wheel. Each chase starts with one to four police cars that flash red and blue and fire independently.
+Steal A Car is a NASM arcade game by Michael Mangine. Start on foot with $0 and 100% health. Walk into a `C` car to take the wheel and evade flashing police cars. Red `G` gang members chase you on foot and take 10% health per hit.
 
-## Start the game
+Drive into the Chop Shop to sell the car for **$100**. The shop takes the car and puts you back on foot. Each new $1,000 in the bank earns a Kingpin encounter with gang escorts. At $1,000,000, the Godfather appears with 1,000 HP.
 
-1. [Download the preinstalled UTM bundle](../GlyphJet-OS-0.6.8/GlyphJet-OS-Steal-A-Car-0.3-UTM.zip?raw=true) and unzip it.
-2. Open `GlyphJet-OS-0.6.8-Steal-A-Car.utm` and click **Play**.
-3. At the `glyph>` prompt, enter `run STEALCAR.FEX`.
+## Play
 
-Move with the **arrow keys** or **WASD**. Press **Space** to fire in your last movement direction. One hit takes out a police car. Press **P** to park and step out, or **Q** to quit. If a police shot disables your car, police contact ends the round. Press **Enter** after arrest to restart.
+- [GlyphJet OS 0.6.8 UTM bundle with ten games and apps](../GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-and-Apps-Steal-A-Car-0.4.1-UTM.zip?raw=true). Extract it, open `GlyphJet-OS-0.6.8-Steal-A-Car-0.4.1.utm` in UTM, and click **Play**. At the `glyph>` prompt, enter `run STEALCAR.FEX`.
+- [Standalone game ZIP](./Steal-A-Car-0.4.1-GlyphJet-OS-0.6.8.zip?raw=true) includes the FEX, both source formats, and installation instructions. [Download the FEX directly](./STEALCAR.FEX?raw=true).
+- [Full NASM source](./STEALCAR.asm) and [built-in Workbench source](./STEALCAR-Workbench.asm). For the built-in assembler, use the name `STEALCAR.ASM` on the guest data disk. It's preinstalled at the root of the bundled VM's data disk.
 
-[Standalone STEALCAR.FEX](./STEALCAR.FEX?raw=true) · [NASM Workbench source](./STEALCAR.asm)
+Move with **WASD** or the **arrow keys**. Press **Space** to fire in your last direction, **P** to park, and **Q** to quit. Press **Enter** after arrest, defeat, or victory to restart.
 
-![Steal A Car 0.3 in GlyphJet OS with multiple police cars in pursuit](./steal-a-car.png)
+![The player on foot after selling a car at the Chop Shop, with $1,000 in the bank and the Kingpin on screen](./steal-a-car-0.4.1.png)
+
+*Gameplay capture rendered from a local test run, just after the Chop Shop sale.*

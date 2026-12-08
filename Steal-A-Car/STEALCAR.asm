@@ -7,11 +7,27 @@ dd start - $$
 %define X dword [ebp-4]
 %define Y dword [ebp-8]
 %define BANK dword [ebp-12]
-%define MODE dword [ebp-16]  ; 0 walking, 1 driving, 2 disabled, 3 arrested
+%define MODE dword [ebp-16]  ; 0 walking, 1 driving, 2 disabled, 3 arrested, 4 defeated, 5 victory
 %define TICK dword [ebp-20]
 %define NEXT dword [ebp-24]
 %define RNG dword [ebp-28]
 %define POLICE_ALIVE dword [ebp-32]
+%define HEALTH dword [ebp-36]
+%define NEXT_KING dword [ebp-40]
+%define NEXT_GANG dword [ebp-44]
+%define FINAL_SPAWNED dword [ebp-48]
+%define SOLD dword [ebp-128]
+; Hostile records reuse the police position/projectile fields at a different offset.
+%define GANG_HP dword [ebp+esi-196]
+%define GANG_BYTES 28
+%define KING -300
+%define STREET_FIRST -272
+%define ESCORT_FIRST -160
+%define GODFATHER -104
+%define GANG_END -76
+%define SHOP_LEFT 35
+%define SHOP_RIGHT 42
+%define SHOP_Y 6
 %define POLICE_BYTES 24
 %define POLICE_SLOTS 4
 ; ESI is the byte offset of the police car being updated or drawn.
@@ -42,7 +58,8 @@ dd start - $$
 
 start:
     mov ebp, esp
-    sub esp, 220
+    cld
+    sub esp, 520
     xor eax, eax
     int 0x80
     xor eax, 0x51f83a25
@@ -62,6 +79,22 @@ restart:
     mov PARK_X, 0
     mov JUST_PARKED, 0
     mov POLICE_ALIVE, 0
+    mov HEALTH, 100
+    mov NEXT_KING, 1000
+    call random
+    and eax, 31
+    add eax, 30
+    mov NEXT_GANG, eax
+    mov FINAL_SPAWNED, 0
+    mov SOLD, 0
+    mov esi, KING
+.clear_enemies:
+    mov POL_X, 0
+    mov BOLT_X, 0
+    mov GANG_HP, 0
+    add esi, GANG_BYTES
+    cmp esi, GANG_END
+    jl .clear_enemies
     xor edi, edi
 .people:
     call spawn_person
@@ -79,19 +112,19 @@ game:
     cmp al, 'q'
     je quit
     cmp MODE, 3
-    jne .live
+    jb .live
     cmp al, 10
     je restart
     jmp .time
 .live:
     cmp MODE, 2
     je .time
+    cmp al, ' '
+    je .fire
     cmp MODE, 1
     jne .movement
     cmp al, 'p'
     je .park
-    cmp al, ' '
-    je .fire
 .movement:
     mov ebx, X
     mov ecx, Y
@@ -136,13 +169,16 @@ game:
     mov Y, ecx
     mov JUST_PARKED, 0
     cmp MODE, 0
-    jne .time
+    jne .drive_move
     cmp ebx, PARK_X
     jne .interact
     cmp ecx, PARK_Y
     jne .interact
     mov PARK_X, 0
     call start_chase
+    jmp .time
+.drive_move:
+    call shop_collision
     jmp .time
 .interact:
     call interactions
@@ -162,19 +198,9 @@ game:
 .park:
     mov eax, X
     mov PARK_X, eax
-    mov JUST_PARKED, 1
     mov eax, Y
     mov PARK_Y, eax
-    mov MODE, 0
-    mov SHOT_X, 0
-    mov POLICE_ALIVE, 0
-    ; Step away from the car so it can be entered again by walking onto it.
-    dec eax
-    cmp eax, MIN_Y
-    jae .exit_car
-    add eax, 2
-.exit_car:
-    mov Y, eax
+    call exit_car
 .time:
     xor eax, eax
     int 0x80
@@ -182,7 +208,7 @@ game:
     js game
     add NEXT, FRAME_TICKS
     cmp MODE, 3
-    je .draw
+    jae .draw
     call update
 .draw:
     call draw
@@ -208,6 +234,10 @@ key:
     je .left
     cmp al, 0x81
     je .right
+    cmp al, 0x82
+    je .up
+    cmp al, 0x83
+    je .down
 .plain:
     cmp al, 'A'
     jb .done
@@ -240,6 +270,7 @@ key:
     je .up
     cmp al, 'B'
     jne .ignore
+.down:
     mov al, 's'
     ret
 .left:
@@ -274,6 +305,12 @@ spawn_person:
     jz .store
     add eax, 9
 .store:
+    cmp eax, SHOP_Y
+    jne .write
+    cmp byte [PEOPLE+edi*4], SHOP_LEFT
+    jb .write
+    mov byte [PEOPLE+edi*4], SHOP_LEFT-1
+.write:
     mov [PEOPLE+edi*4+1], al
     ret
 
@@ -315,6 +352,7 @@ interactions:
     add edx, 5
     add BANK, edx
     mov CASH, edx
+    mov SOLD, 0
     call spawn_person
 .next_person:
     inc edi
@@ -371,6 +409,9 @@ start_chase:
 
 update:
     inc TICK
+    call check_gang_shots
+    cmp MODE, 5
+    je .end
     call advance_shot
     test TICK, 3
     jnz .chase
@@ -384,11 +425,281 @@ update:
     call check_shot_hit
     call update_police
     cmp MODE, 3
-    je .done
+    je .end
     call check_shot_hit
     add esi, POLICE_BYTES
     cmp esi, POLICE_BYTES*POLICE_SLOTS
     jb .car
+.done:
+    call spawn_encounters
+    call check_gang_shots
+    cmp MODE, 5
+    je .end
+    call update_gangs
+    cmp MODE, 4
+    jae .end
+    jmp check_gang_shots
+.end:
+    ret
+
+; Entering the Chop Shop sells the car and returns the driver to foot.
+shop_collision:
+    cmp Y, SHOP_Y
+    jne .done
+    cmp X, SHOP_LEFT
+    jb .done
+    cmp X, SHOP_RIGHT
+    ja .done
+    add BANK, 100
+    mov CASH, 100
+    mov SOLD, 1
+    mov PARK_X, 0
+    jmp exit_car
+.done:
+    ret
+
+exit_car:
+    mov JUST_PARKED, 1
+    mov MODE, 0
+    mov SHOT_X, 0
+    mov POLICE_ALIVE, 0
+    ; Step onto the adjacent row on foot.
+    mov eax, Y
+    dec eax
+    cmp eax, MIN_Y
+    jae .store
+    add eax, 2
+.store:
+    mov Y, eax
+    ret
+
+spawn_encounters:
+    cmp FINAL_SPAWNED, 0
+    jne .king
+    cmp BANK, 1000000
+    jb .king
+    mov FINAL_SPAWNED, 1
+    mov esi, GODFATHER
+    mov edx, 1000
+    call spawn_gang_member
+.king:
+    mov esi, KING
+    cmp POL_X, 0
+    jne .street
+    mov eax, NEXT_KING
+    cmp BANK, eax
+    jb .street
+    cmp eax, 1000000
+    ja .street
+    add NEXT_KING, 1000
+    mov edx, 100
+    call spawn_gang_member
+    mov esi, ESCORT_FIRST
+.escort:
+    ; Refresh the escort for each new Kingpin.
+    mov edx, 1
+    call spawn_gang_member
+    add esi, GANG_BYTES
+    cmp esi, GODFATHER
+    jl .escort
+.street:
+    cmp MODE, 0
+    jne .done
+    mov eax, TICK
+    cmp eax, NEXT_GANG
+    jb .done
+    call random
+    and eax, 63
+    add eax, TICK
+    add eax, 65
+    mov NEXT_GANG, eax
+    call random
+    and eax, 3
+    lea edi, [eax+1]
+    mov esi, STREET_FIRST
+.spawn:
+    cmp POL_X, 0
+    jne .next
+    mov edx, 1
+    call spawn_gang_member
+    dec edi
+    jz .done
+.next:
+    add esi, GANG_BYTES
+    cmp esi, ESCORT_FIRST
+    jl .spawn
+.done:
+    ret
+
+; ESI selects a record and EDX gives its starting HP.
+spawn_gang_member:
+    mov GANG_HP, edx
+    mov BOLT_X, 0
+    mov POL_X, 3
+    cmp X, 23
+    jae .row
+    mov POL_X, 42
+.row:
+    call random
+    and eax, 7
+    imul ecx, esi, 3
+    shr ecx, 2
+    add eax, ecx
+    and eax, 7
+    add eax, 7
+    mov POL_Y, eax
+    ret
+
+check_gang_shots:
+    mov esi, KING
+.enemy:
+    mov eax, SHOT_X
+    test eax, eax
+    jz .done
+    cmp eax, POL_X
+    jne .next
+    mov eax, SHOT_Y
+    cmp eax, POL_Y
+    jne .next
+    mov SHOT_X, 0
+    sub GANG_HP, 10
+    jg .done
+    mov GANG_HP, 0
+    mov POL_X, 0
+    mov BOLT_X, 0
+    cmp esi, GODFATHER
+    jne .done
+    mov MODE, 5
+    ret
+.next:
+    add esi, GANG_BYTES
+    cmp esi, GANG_END
+    jl .enemy
+.done:
+    ret
+
+update_gangs:
+    mov esi, KING
+.enemy:
+    cmp POL_X, 0
+    je .next
+    cmp esi, KING
+    je .active
+    cmp esi, GODFATHER
+    je .active
+    cmp MODE, 0
+    je .active
+    mov BOLT_X, 0
+    jmp .next
+.active:
+    call gang_attack
+    cmp MODE, 4
+    je .done
+    call gang_pursuit
+.next:
+    add esi, GANG_BYTES
+    cmp esi, GANG_END
+    jl .enemy
+.done:
+    ret
+
+gang_attack:
+    cmp BOLT_X, 0
+    jne .flying
+    mov eax, esi
+    add eax, TICK
+    mov ecx, 15
+    cmp esi, GODFATHER
+    jne .cooldown
+    mov ecx, 63
+.cooldown:
+    test eax, ecx
+    jnz .done
+    call launch
+    cmp BOLT_X, 0
+    je .done
+    jmp .move
+.flying:
+    call gang_hit_player
+    cmp BOLT_X, 0
+    je .done
+.move:
+    mov eax, BOLT_DX
+    add BOLT_X, eax
+    mov eax, BOLT_DY
+    add BOLT_Y, eax
+    cmp BOLT_X, 2
+    jb .remove
+    cmp BOLT_X, MAX_X
+    ja .remove
+    cmp BOLT_Y, MIN_Y
+    jb .remove
+    cmp BOLT_Y, MAX_Y
+    jbe gang_hit_player
+.remove:
+    mov BOLT_X, 0
+.done:
+    ret
+
+gang_hit_player:
+    mov eax, BOLT_X
+    cmp eax, X
+    jne .done
+    mov eax, BOLT_Y
+    cmp eax, Y
+    jne .done
+    mov BOLT_X, 0
+    sub HEALTH, 10
+    jne .done
+    mov MODE, 4
+.done:
+    ret
+
+gang_pursuit:
+    test TICK, 7
+    jnz .done
+    mov eax, X
+    sub eax, POL_X
+    mov edx, Y
+    sub edx, POL_Y
+    mov ecx, eax
+    test ecx, ecx
+    jns .abs_y
+    neg ecx
+.abs_y:
+    mov ebx, edx
+    test ebx, ebx
+    jns .spacing
+    neg ebx
+.spacing:
+    add ecx, ebx
+    cmp ecx, 3
+    jbe .done
+    cmp esi, GODFATHER
+    jne .axis
+    ; Closing slowly leaves room to dodge during the final fight.
+    test TICK, 8
+    jnz .done
+.axis:
+    test edx, edx
+    jz .horizontal
+    test eax, eax
+    jz .vertical
+    test TICK, 8
+    jz .vertical
+.horizontal:
+    test eax, eax
+    setg cl
+    movzx ecx, cl
+    lea ecx, [ecx*2-1]
+    add POL_X, ecx
+    ret
+.vertical:
+    test edx, edx
+    setg cl
+    movzx ecx, cl
+    lea ecx, [ecx*2-1]
+    add POL_Y, ecx
 .done:
     ret
 
@@ -596,6 +907,13 @@ move_people:
     jb .next
     cmp ecx, MAX_Y
     ja .next
+    cmp ecx, SHOP_Y
+    jne .road
+    cmp ebx, SHOP_LEFT
+    jb .road
+    cmp ebx, SHOP_RIGHT
+    jbe .next
+.road:
     cmp ecx, 7
     jb .store
     cmp ecx, 12
@@ -619,12 +937,27 @@ draw:
     call string
     mov eax, BANK
     call number
+    mov esi, health_label
+    call string
+    mov eax, HEALTH
+    call number
     mov esi, padding
     call string
 
     mov ebx, 244
     call color
+    mov ebx, 1
+    mov ecx, 2
+    call cursor
     mov esi, map
+    call string
+
+    mov ebx, SHOP_LEFT
+    mov ecx, SHOP_Y
+    call cursor
+    mov ebx, 220
+    call color
+    mov esi, shop_name
     call string
 
     xor edi, edi
@@ -672,7 +1005,7 @@ draw:
     call put
 .police:
     cmp POLICE_ALIVE, 0
-    je .player_shot
+    je .gangs
     xor esi, esi
 .police_car:
     cmp POL_X, 0
@@ -694,6 +1027,37 @@ draw:
     add esi, POLICE_BYTES
     cmp esi, POLICE_BYTES*POLICE_SLOTS
     jb .police_car
+.gangs:
+    mov esi, KING
+.gang:
+    cmp POL_X, 0
+    je .next_gang
+    mov ebx, 196
+    call color
+    mov ebx, POL_X
+    mov ecx, POL_Y
+    call cursor
+    mov ebx, 'G'
+    cmp esi, KING
+    jne .godfather
+    mov ebx, 'K'
+.godfather:
+    cmp esi, GODFATHER
+    jne .enemy_glyph
+    mov ebx, 'H'
+.enemy_glyph:
+    call put
+    cmp BOLT_X, 0
+    je .next_gang
+    mov ebx, BOLT_X
+    mov ecx, BOLT_Y
+    call cursor
+    mov ebx, '*'
+    call put
+.next_gang:
+    add esi, GANG_BYTES
+    cmp esi, GANG_END
+    jl .gang
 .player_shot:
     cmp SHOT_X, 0
     je .player
@@ -717,6 +1081,8 @@ draw:
     mov ebx, '@'
     cmp MODE, 0
     je .player_glyph
+    cmp MODE, 4
+    jae .player_glyph
     mov ebx, 'C'
     cmp MODE, 3
     jne .player_glyph
@@ -732,6 +1098,10 @@ draw:
     call color
     mov esi, controls
     call string
+    call draw_bosses
+    mov ebx, 1
+    mov ecx, 20
+    call cursor
     mov esi, blank
     call string
     mov ebx, 1
@@ -754,6 +1124,14 @@ draw:
     mov ebx, 203
     call color
     mov esi, arrested
+    cmp MODE, 3
+    je .message
+    mov esi, defeated
+    cmp MODE, 4
+    je .message
+    mov ebx, 118
+    call color
+    mov esi, victory
 .message:
     call string
     mov ebx, 1
@@ -765,18 +1143,58 @@ draw:
     mov ecx, 21
     call cursor
     cmp MODE, 3
-    je .retry
+    jae .retry
     cmp CASH, 0
     je .done
     mov ebx, 220
     call color
     mov esi, cash_label
+    cmp SOLD, 0
+    je .cash
+    mov esi, parts_label
+.cash:
     call string
     mov eax, CASH
     jmp number
 .retry:
     mov esi, replay
     jmp string
+.done:
+    ret
+
+draw_bosses:
+    mov ebx, 1
+    mov ecx, 19
+    call cursor
+    mov esi, blank
+    call string
+    mov ebx, 1
+    mov ecx, 19
+    call cursor
+    mov ebx, 196
+    call color
+    mov esi, KING
+    mov eax, GANG_HP
+    test eax, eax
+    jz .final
+    push eax
+    mov esi, king_hp_label
+    call string
+    pop eax
+    call number
+.final:
+    mov ebx, 22
+    mov ecx, 19
+    call cursor
+    mov esi, GODFATHER
+    mov eax, GANG_HP
+    test eax, eax
+    jz .done
+    push eax
+    mov esi, final_hp_label
+    call string
+    pop eax
+    call number
 .done:
     ret
 
@@ -828,8 +1246,9 @@ number:
 %endmacro
 
 title db 'STEAL A CAR | Bank $',0
-padding times 12 db ' '
-        db 10,0
+health_label db ' | Health ',0
+padding db '%        ',0
+shop_name db 'CHOPSHOP',0
 map db '+------------------------------------------+',10
     %rep 4
         road_row ' '
@@ -848,10 +1267,15 @@ map db '+------------------------------------------+',10
     db '+------------------------------------------+',0
 blank times 46 db ' '
       db 0
-controls db 'WASD/arrows  Space fire  P park  Q quit',10,10,0
+controls db 'WASD/arrows  Space fire  P park  Q quit',0
 walking db '@ ON FOOT: Walk into M/F or a C car.',0
 driving db 'DRIVING: Fire in your last direction.',0
 police_down db 'Pursuit cleared. P to park.',0
+parts_label db 'Chop Shop sold parts: $',0
+king_hp_label db 'K Kingpin HP ',0
+final_hp_label db 'H Godfather HP ',0
+defeated db 'Game Over. Health 0%.',0
+victory db "You Have Won You're Now A Millionaire",0
 disabled db 'CAR DISABLED. Police are closing in.',0
 arrested db 'You Are Under Arrest',0
 replay db 'Enter starts over. Q quits.',0

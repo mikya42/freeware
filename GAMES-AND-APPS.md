@@ -144,13 +144,13 @@ Clear full rows on a 10×20 board and progress through ten speed levels. Enter `
 
 ![Stackline on screen](./Stackline/screenshot.png)
 
-### Steal A Car 0.3
+### Steal A Car 0.4.1
 
-Drive, park, and evade flashing police cars. Enter `run STEALCAR.FEX`.
+Evade police and gangs. Selling a car at the Chop Shop earns $100 and puts you back on foot. Enter `run STEALCAR.FEX`.
 
 [Guide and files](./Steal-A-Car/README.md)
 
-![Steal A Car 0.3 on screen](./Steal-A-Car/steal-a-car.png)
+![Steal A Car 0.4.1 after a Chop Shop sale](./Steal-A-Car/steal-a-car-0.4.1.png)
 
 ### War Bets
 
@@ -274,7 +274,7 @@ Install the bundled `star_dash.py` and choose STAR DASH from the handheld menu. 
 
 ### GlyphJet OS 0.6.8
 
-Download the all-games UTM bundle with nine games and the bundled utilities, standalone IDE disk images, or the experimental Pocket386 CompactFlash build.
+Download the all-games UTM bundle with ten games and the bundled utilities, standalone IDE disk images, or the experimental Pocket386 CompactFlash build.
 
 [Guide and files](./GlyphJet-OS-0.6.8/README.md)
 

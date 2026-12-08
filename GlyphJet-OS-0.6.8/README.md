@@ -24,9 +24,9 @@ Booting on a physical Pocket386 remains unverified.
 
 ## All-games UTM bundle
 
-[Download GlyphJet OS 0.6.8 with all nine games](./GlyphJet-OS-0.6.8-All-Games-Ion-Sortie-UTM.zip?raw=true). Unzip it, open `GlyphJet-OS-0.6.8-All-Games-Ion-Sortie.utm` in UTM, and click **Play**. Enter `files` and open **GAMES**, or enter `run IONSORT.FEX` to start Ion Sortie.
+[Download GlyphJet OS 0.6.8 with ten games and apps](./GlyphJet-OS-0.6.8-All-Games-and-Apps-Steal-A-Car-0.4.1-UTM.zip?raw=true). Unzip it, open `GlyphJet-OS-0.6.8-Steal-A-Car-0.4.1.utm` in UTM, and click **Play**. Enter `files` and open **GAMES**, or enter `run STEALCAR.FEX` to start Steal A Car.
 
-The bundle includes Ion Sortie, Stackline, Duck Skies, War Bets, Steal A Car 0.3, Alphabet Box 0.2, Nebula Guard, Paddle Rally, and Z Warp Dungeon with the Master Z update. The system utilities and examples are preinstalled. [Ion Sortie standalone game and screenshot](../Ion-Sortie/README.md).
+The bundle includes Steal A Car 0.4.1, Perihelion Rescue, Ion Sortie, Stackline, Duck Skies, War Bets, Alphabet Box 0.2, Nebula Guard, Paddle Rally, and Z Warp Dungeon with the Master Z update. The file manager, USB installer, assembler, text viewer, and demos are installed.
 
 ## UTM virtual machine
 
@@ -161,6 +161,6 @@ health points and uses 10 armor points. Boss and contact damage bypass armor.
 Walk over T to restore 5 health points, up to 100%. Health and armor
 carry through portals. Respawning resets health to 100% and armor to 0%.
 
-## Steal A Car 0.3
+## Steal A Car 0.4.1
 
-[Download the Steal A Car UTM bundle](./GlyphJet-OS-Steal-A-Car-0.3-UTM.zip?raw=true) and enter `run STEALCAR.FEX`. Visit the [game page](../Steal-A-Car/README.md) for the standalone executable, source, controls, and gameplay screenshot.
+[Download the Steal A Car UTM bundle](./GlyphJet-OS-0.6.8-All-Games-and-Apps-Steal-A-Car-0.4.1-UTM.zip?raw=true) and enter `run STEALCAR.FEX`. Visit the [game page](../Steal-A-Car/README.md) for the standalone executable, source, controls, and gameplay screenshot.

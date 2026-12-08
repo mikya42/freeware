@@ -153,7 +153,7 @@ GlyphJet OS is the new name for this repository’s hobby operating system. Vers
 
 [Download the updated all-games UTM bundle with Stackline](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Stackline-UTM.zip?raw=true)
 
-[Download the latest all-games UTM bundle with Ion Sortie](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Ion-Sortie-UTM.zip?raw=true)
+[Download GlyphJet OS 0.6.8 with ten games and apps](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-and-Apps-Steal-A-Car-0.4.1-UTM.zip?raw=true)
 
 ### Perihelion Rescue · Solar Duel
 
@@ -180,6 +180,6 @@ letter armies clash. [Download and play War Bets](./War-Bets/README.md).
 
 Master Z’s arena spawns random first-aid kits and armor. If he kills you, he returns to 1,000 HP when you respawn. [Download the updated UTM bundle](./Z-Warp-Dungeon/Z-Warp-Dungeon-Master-Z-UTM.zip?raw=true) · [Standalone game and screenshot](./Z-Warp-Dungeon/README.md).
 
-### Steal A Car 0.3
+### Steal A Car 0.4.1
 
-Drive a stolen car and evade flashing red and blue police cars. [Download, controls, and screenshot](./Steal-A-Car/README.md) · [Wiki](https://github.com/mikya42/freeware/wiki/Steal-A-Car-for-GlyphJet-OS)
+Evade police and gangs, sell cars for $100 at the Chop Shop, and face the Godfather at $1,000,000. [Download, controls, and screenshot](./Steal-A-Car/README.md) · [Wiki](https://github.com/mikya42/freeware/wiki/Steal-A-Car-for-GlyphJet-OS)
