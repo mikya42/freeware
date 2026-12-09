@@ -147,6 +147,8 @@ Send MicroPython games from an Apple silicon Mac to the XiaoMiao ESP32 handheld.
 
 GlyphJet OS is the new name for this repository’s hobby operating system. Version 0.6.8 includes Alphabet Box 0.2, Z Warp Dungeon with persistent Save State and Load State, Nebula Guard, Paddle Rally, the assembler, and the USB app installer.
 
+[Download the Joystick Labels UTM bundle with 14 games](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-Joystick-Labels-UTM.zip?raw=true) · [Controller setup](./GlyphJet-OS-0.6.8/README.md#joystick-labels-utm-bundle)
+
 [Download the current GlyphJet OS VM and source](./GlyphJet-OS-0.6.8/README.md)
 
 [Download the all-games UTM bundle with Duck Skies](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Duck-Skies-UTM.zip?raw=true)

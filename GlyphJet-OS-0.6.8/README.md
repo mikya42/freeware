@@ -1,5 +1,16 @@
 # GlyphJet OS 0.6.8
 
+## Joystick Labels UTM bundle
+
+[Download the Joystick Labels UTM bundle](./GlyphJet-OS-0.6.8-Joystick-Labels-UTM.zip?raw=true). This edition includes 14 games, per-game save states, and a Mac Gamepad Mapper. The Controls screen has separate **Action**, **Keyboard**, and **Joystick** columns.
+
+1. Unzip the archive and open `GlyphJet-OS-0.6.8-Joystick-Labels.utm` in UTM.
+2. Stop any older mapper, then run the bundled `Mac-Gamepad-Mapper/Start-Mapper.command`. Approve Accessibility for Terminal if prompted.
+3. Focus the VM, open a game's **Controls** screen, select the **Joystick** cell for an action, and press **Enter**. Press the controller button or D-pad direction. For example, pressing left records **Left**.
+4. At the `glyph>` prompt, run `keytest` to check controller input.
+
+Controller events, independent keyboard bindings, and reboot persistence were verified in QEMU. The physical Mac controller path still needs testing. The ZIP includes `Action-Controls.txt` with save-preserving upgrade instructions.
+
 ## Standalone disk images
 
 [Download GlyphJet OS 0.6.8 Standalone](./GlyphJet-OS-0.6.8-Standalone.zip?raw=true)

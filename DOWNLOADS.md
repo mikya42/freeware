@@ -12,6 +12,7 @@
 
 ## GlyphJet OS disk images and UTM bundles
 
+- [GlyphJet OS 0.6.8 Joystick Labels UTM bundle with 14 games](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-Joystick-Labels-UTM.zip?raw=true)
 - [GlyphJet OS 0.6.8 UTM bundle with ten games and apps](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-and-Apps-Steal-A-Car-0.4.1-Save-State-UTM.zip?raw=true)
 - [Steal A Car 0.4.1 standalone game and source](./Steal-A-Car/Steal-A-Car-0.4.1-GlyphJet-OS-0.6.8-Save-State.zip?raw=true) · [Screenshot](./Steal-A-Car/steal-a-car-0.4.1.png)
 
