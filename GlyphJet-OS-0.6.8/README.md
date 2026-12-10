@@ -1,6 +1,41 @@
 # GlyphJet OS 0.6.8
 
-## Joystick Labels UTM bundle
+## Keyboard-only UTM bundle
+
+[Download the keyboard-only UTM bundle](./GlyphJet-OS-0.6.8-Stackline-Keyboard-Only-UTM.zip?raw=true) · [Wiki](https://github.com/mikya42/freeware/wiki/GlyphJet-OS-0.6.8-Keyboard-Only)
+
+This UTM bundle contains 14 games and five utilities. Open
+`GlyphJet-OS-0.6.8-Keyboard-Only.utm` in UTM and click **Play**.
+At the `glyph>` prompt, enter `files`, open **GAMES**, and select a game.
+You can also enter its launch command below.
+
+Stackline uses **Left/Right** to move, **W** to rotate, **Down** to lower
+the piece, and **Space** to hard-drop. **Up Arrow has no effect during
+Stackline gameplay** and still works in menus. Press **Tab** in a game
+for save, load, and audio options.
+
+![Stackline running in the keyboard-only VM](screenshots/stackline-keyboard-only.png)
+
+| Game | Launch command |
+| --- | --- |
+| Signal Sprint | `run SIGSPRNT.FEX` |
+| Beacon Bend | `run BEACBEND.FEX` |
+| Spore Switch | `run SPORESW.FEX` |
+| Jewel Relay | `run JWLRELAY.FEX` |
+| Perihelion Rescue | `run RESCUE.FEX` |
+| Ion Sortie | `run IONSORT.FEX` |
+| Stackline | `run STACKLIN.FEX` |
+| Duck Skies | `run DUCKSKY.FEX` |
+| War Bets | `run WARBETS.FEX` |
+| Steal A Car 0.4.1 | `run STEALCAR.FEX` |
+| Alphabet Box 0.2 | `run ALPHABET.FEX` |
+| Nebula Guard | `run NEBULA.FEX` |
+| Paddle Rally | `run PONG.FEX` |
+| Z Warp Dungeon | `run ZDUNGEON.FEX` |
+
+Utilities include the file manager and USB installer, assembler, text viewer, Hello demo, and keyboard echo demo.
+
+## Joystick Labels UTM bundle (earlier build)
 
 [Download the Joystick Labels UTM bundle](./GlyphJet-OS-0.6.8-Joystick-Labels-UTM.zip?raw=true). This edition includes 14 games, per-game save states, and a Mac Gamepad Mapper. The Controls screen has separate **Action**, **Keyboard**, and **Joystick** columns.
 
