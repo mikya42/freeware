@@ -2,7 +2,7 @@
 
 Apple silicon MAME frontend with DragonRise joystick support.
 
-```text
+## Software and game files\n\n[ARM64 SDLMAME](https://sdlmame.lngn.net/), the [SDL3 macOS runtime](https://github.com/libsdl-org/SDL/releases), your own MAME-format CD-i firmware (`cdimono1.zip`), and a CD-i disc image.\n\n```text
 Native CD-i for Apple Silicon
 ============================
 

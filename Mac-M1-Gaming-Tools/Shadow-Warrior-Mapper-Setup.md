@@ -2,7 +2,7 @@
 
 Gamepad mapper for the original Shadow Warrior DOS release.
 
-```text
+## Software and game files\n\n[Classic DOSBox for macOS](https://www.dosbox.com/download.php?main=1) and the DOS game files from [Shadow Warrior Classic Complete](https://www.gog.com/en/game/shadow_warrior_complete).\n\nInstall [Apple Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools) to build the mapper on your Mac.\n\n```text
 SHADOW WARRIOR MAPPER
 For the original Shadow Warrior DOS release on macOS Monterey or later.
 

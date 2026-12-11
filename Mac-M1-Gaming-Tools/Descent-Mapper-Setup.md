@@ -2,7 +2,7 @@
 
 Gamepad mapper for Descent 1 for DOS.
 
-```text
+## Software and game files\n\n[Classic DOSBox for macOS](https://www.dosbox.com/download.php?main=1) and the original [Descent](https://www.gog.com/en/game/descent) DOS files.\n\nInstall [Apple Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools) to build the mapper on your Mac.\n\n```text
 DESCENT MAPPER
 Apple silicon Mac • macOS Ventura or newer • Descent 1 for DOS
 

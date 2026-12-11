@@ -2,7 +2,7 @@
 
 Wired gamepad mapper for Terminal Velocity.
 
-```text
+## Software and game files\n\n[Classic DOSBox for macOS](https://www.dosbox.com/download.php?main=1) and the original Terminal Velocity DOS files. The [Boosted Edition availability guide](https://www.pcgamingwiki.com/wiki/Terminal_Velocity%3A_Boosted_Edition#Availability) identifies editions that also supply the DOS version.\n\nInstall [Apple Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools) to build the mapper on your Mac.\n\n```text
 TERMINAL VELOCITY MAPPER
 For Apple silicon Macs running macOS Ventura 13 or later.
 

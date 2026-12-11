@@ -2,7 +2,7 @@
 
 Gamepad mapper for Star Wars: Dark Forces.
 
-```text
+## Software and game files\n\n[The Force Engine](https://theforceengine.github.io/downloads.html) and original 1995 Dark Forces data. See [upstream macOS build instructions and dependencies](https://github.com/TheForceEngine/TheForceEngine#macos) if building the engine from source.\n\nInstall [Apple Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools) to build the mapper on your Mac.\n\n```text
 DARK FORCES GAMEPAD MAPPER
 Apple Silicon · macOS Ventura 13 or later
 Created by Michael Mangine · 2026 · Freeware

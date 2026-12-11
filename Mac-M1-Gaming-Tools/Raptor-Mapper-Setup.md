@@ -2,7 +2,7 @@
 
 Gamepad mapper for the DOS release of Raptor.
 
-```text
+## Software and game files\n\n[Classic DOSBox for macOS](https://www.dosbox.com/download.php?main=1) and [Raptor: Call of the Shadows DOS files](https://www.dosgamesarchive.com/download/raptor-call-of-the-shadows/) (shareware or your registered copy).\n\nInstall [Apple Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools) to build the mapper on your Mac.\n\n```text
 RAPTOR MAPPER
 Raptor: Call of the Shadows (DOS) • Apple silicon • macOS Ventura or newer
 

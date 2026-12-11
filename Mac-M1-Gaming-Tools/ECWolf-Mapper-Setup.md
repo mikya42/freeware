@@ -2,7 +2,7 @@
 
 DragonRise joystick-to-keyboard mapper for ECWolf.
 
-```text
+## Software and game files\n\n[ECWolf](https://maniacsvault.net/ecwolf/download.php) and supported game data such as [Wolfenstein 3D](https://www.gog.com/en/game/wolfenstein_3d).\n\nInstall [Apple Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools) to build the mapper on your Mac.\n\n```text
 ECWOLF MAPPER — Apple Silicon, macOS 13 or later
 
 Unzip the package. In macOS Terminal, type bash followed by a space,

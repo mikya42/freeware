@@ -2,7 +2,7 @@
 
 Stick Mapper for Rise of the Triad with DragonRise input.
 
-```text
+## Software and game files\n\n[Classic DOSBox for macOS](https://www.dosbox.com/download.php?main=1) for the original [Rise of the Triad: Dark War](https://www.gog.com/en/game/rise_of_the_triad_dark_war) DOS game.\n\nInstall [Apple Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools) to build the mapper on your Mac.\n\n```text
 STICK MAPPER — Apple Silicon, macOS 13 or later
 
 Unzip the package. In macOS Terminal, type bash followed by a space,
