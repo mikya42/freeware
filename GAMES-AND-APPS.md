@@ -6,6 +6,10 @@ Browse the freeware games and apps by platform. Each guide links to the project 
 
 [PanelScript games and apps](#panelscript-games-and-apps) · [GlyphJet OS games](#glyphjet-os-games) · [GlyphJet OS apps and examples](#glyphjet-os-apps-and-examples) · [Mac and Windows utilities](#mac-and-windows-utilities) · [XiaoMiao ESP32](#xiaomiao-esp32) · [GlyphJet OS builds](#glyphjet-os-builds)
 
+## Mac M1 mappers and launchers
+
+[Browse the Mac M1 app downloads, icons, and setup guides](./Mac-M1-Gaming-Tools/README.md) · [View the wiki catalog](https://github.com/mikya42/freeware/wiki/Mac-M1-Mappers-and-Launchers)
+
 ## PanelScript games and apps
 
 ### Cascade Blocks
