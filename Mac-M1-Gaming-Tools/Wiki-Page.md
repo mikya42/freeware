@@ -29,12 +29,6 @@ This capture shows DOSBox’s built-in mapper with a USB joystick button assigne
 
 ![DOSBox built-in mapper with a USB joystick binding](https://raw.githubusercontent.com/mikya42/freeware/main/Mac-M1-Gaming-Tools/screenshots/dosbox-controller-mapping.webp)
 
-### Native CD-i on macOS
-
-This capture shows the installed app before applying the new icon.
-
-![Native CD-i app on the macOS desktop](https://raw.githubusercontent.com/mikya42/freeware/main/Mac-M1-Gaming-Tools/screenshots/native-cd-i-desktop.webp)
-
 ## Additional icons
 
 - [SIGIL Mapper icon](https://raw.githubusercontent.com/mikya42/freeware/main/Mac-M1-Gaming-Tools/icons/SIGIL-Mapper.webp)
