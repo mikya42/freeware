@@ -4,6 +4,10 @@
 
 The download index includes Mac apps, Windows 95 utilities, GlyphJet OS builds for UTM and Pocket386, PanelScript games, and individual project files.
 
+## Mac M1 mappers and launchers
+
+[Browse Mac M1 downloads, setup instructions, icons, and screenshots](./Mac-M1-Gaming-Tools/README.md).
+
 ## Windows 95 BMP Viewer
 
 Freeware BMP image viewer created by Michael Mangine, 2026.

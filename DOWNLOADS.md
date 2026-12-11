@@ -2,6 +2,10 @@
 
 [Download the entire repository as a ZIP](https://github.com/mikya42/freeware/archive/refs/heads/main.zip) to get the programs, source code, documentation, and screenshots in one file. For a single app or disk image, use the links below.
 
+## Mac M1 mappers and launchers
+
+[Browse Mac M1 downloads, setup instructions, icons, and screenshots](./Mac-M1-Gaming-Tools/README.md).
+
 ## Mac apps and Windows 95 utilities
 
 - [BIN-CUE-to-ISO-for-Mac.zip](https://github.com/mikya42/freeware/raw/refs/heads/main/BIN-CUE-to-ISO-for-Mac.zip)
