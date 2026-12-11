@@ -1,26 +1,35 @@
-# Stackline for GlyphJet OS 0.6.8
+# Stackline — Tetris Clone for GlyphJet OS 0.6.8
 
-Clear horizontal rows on a 10×20 board with seven colored pieces, a next-block preview, and ten speed levels.
+**Final release.** Stackline is a keyboard-controlled Tetris clone with a
+10×20 board, seven falling pieces, a next-piece preview, and ten speed
+levels. The supplied MIDI arrangement loops during gameplay, and the WAV
+effect plays once when a move clears one or more rows. The audio is
+handled by the updated GlyphJet kernel.
 
-![Stackline gameplay with three landed blocks and a next-block preview](./screenshot.png)
+![Stackline final release during gameplay](stackline-final.png)
 
-## Download
-
-- [Standalone ZIP with the game and NASM Workbench source](./Stackline-GlyphJet-OS-0.6.8.zip?raw=true)
-- [STACKLIN.FEX](./STACKLIN.FEX?raw=true) · [NASM source](./STACKLIN.asm)
-- [All-games UTM bundle with Stackline preinstalled](../GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-Stackline-UTM.zip?raw=true)
+- [Final standalone Stackline download](./Stackline-Tetris-Clone-Final-GlyphJet-0.6.8.zip?raw=true)
+- [STACKLIN.FEX](./STACKLIN.FEX?raw=true) · [NASM Workbench source](./STACKLIN.asm)
+- [Full GlyphJet UTM bundle with audio support](../GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-Stackline-Audio-UTM.zip?raw=true)
 - [Wiki guide](https://github.com/mikya42/freeware/wiki/Stackline-for-GlyphJet-OS)
 
-For the standalone version, copy `STACKLIN.FEX` to compatible FAT16 USB storage. In GlyphJet OS, type `files`, use **U** to open USB, select the game, and press **I** then **Y** to install. Launch with `run STACKLIN.FEX` or through the file manager.
+Copy the FEX to a FAT16 USB drive. In GlyphJet, open `files`, press **U**,
+select the FEX, and press **I** then **Y**. Launch with `run STACKLIN.FEX`.
+For music and the line-clear effect, use the matching GlyphJet release
+linked above. The standalone ZIP includes the original audio files and
+asset generator so the soundtrack can be rebuilt with the kernel.
 
 | Key | Action |
 | --- | --- |
-| Left / Right or A / D | Move |
-| Up or W | Rotate |
-| Down or S | Soft drop |
+| Left / Right | Move |
+| W | Rotate |
+| Down | Soft drop |
 | Space | Hard drop |
 | P | Pause or resume |
+| Tab | Save, load, or configure audio |
 | R | Restart |
 | Q | Quit |
 
-To rebuild, open `STACKLIN.asm` in NASM Workbench, select **GlyphJet OS FEX1**, and assemble to `STACKLIN.FEX`.
+Open `STACKLIN.asm` in NASM Workbench with the **GlyphJet OS FEX1** target
+to rebuild the game. The historical standalone download remains
+[available here](./Stackline-GlyphJet-OS-0.6.8.zip?raw=true).

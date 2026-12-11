@@ -1,5 +1,21 @@
 # GlyphJet OS 0.6.8
 
+## Latest UTM release with MSX, code editor, and Stackline audio
+
+[Download the full GlyphJet OS 0.6.8 UTM bundle](./GlyphJet-OS-0.6.8-Stackline-Audio-UTM.zip?raw=true) · [Gallery](./Gallery.md) · [Wiki](https://github.com/mikya42/freeware/wiki/GlyphJet-OS-0.6.8-Keyboard-Only)
+
+Open the `.utm` in UTM and use the single VGA window. The bundle includes all fourteen keyboard-controlled GlyphJet games, the system utilities, the Sony HB-10P MSX cartridge emulator, and the in-guest NASM code editor. Stackline includes MIDI music and a WAV line-clear effect.
+
+- Enter `msx` for the cartridge browser. Use **U** to switch to FAT16 USB, **Enter** to play, or **I** to install. [Standalone emulator and demo ROM](../Sony-HB10P-MSX/README.md)
+- Enter `edit MYCODE.ASM` for the editor. Use **F2** to save and **Esc** to exit.
+- Enter `run STACKLIN.FEX` to play the [final Stackline Tetris clone](../Stackline/README.md).
+
+![Orbital Courier running in the Sony HB-10P emulator](../Sony-HB10P-MSX/orbital-courier.png)
+
+![NASM source open in the GlyphJet code editor](screenshots/code-editor.png)
+
+![Stackline in the updated UTM bundle](../Stackline/stackline-final.png)
+
 ## Keyboard-only UTM bundle
 
 [Download the keyboard-only UTM bundle](./GlyphJet-OS-0.6.8-Stackline-Keyboard-Only-UTM.zip?raw=true) · [Wiki](https://github.com/mikya42/freeware/wiki/GlyphJet-OS-0.6.8-Keyboard-Only)

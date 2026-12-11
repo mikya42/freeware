@@ -1,5 +1,7 @@
 # Games and Apps
 
+[Latest GlyphJet OS 0.6.8 game and app gallery](./GlyphJet-OS-0.6.8/Gallery.md) includes all fourteen games, the Sony HB-10P emulator, and the in-guest code editor.
+
 Browse the freeware games and apps by platform. Each guide links to the project files, controls, or setup instructions.
 
 [PanelScript games and apps](#panelscript-games-and-apps) · [GlyphJet OS games](#glyphjet-os-games) · [GlyphJet OS apps and examples](#glyphjet-os-apps-and-examples) · [Mac and Windows utilities](#mac-and-windows-utilities) · [XiaoMiao ESP32](#xiaomiao-esp32) · [GlyphJet OS builds](#glyphjet-os-builds)

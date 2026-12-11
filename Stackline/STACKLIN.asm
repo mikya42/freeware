@@ -79,6 +79,7 @@ check_timer:
     int 0x80
     sub eax, [deadline]
     js main
+    jmp descend
 descend:
     call step_down
     jc land
@@ -91,7 +92,7 @@ drop:
     jnc drop
 land:
     call lock_piece
-    call clear_rows
+    call clear_rows_with_audio
     call spawn
 update_timer:
     call render
@@ -161,7 +162,7 @@ decode:
     cmp al, 0x81
     je .right
     cmp al, 0x82
-    je .up
+    je .ignore
     cmp al, 0x83
     je .down
     cmp al, 'A'
@@ -186,7 +187,7 @@ decode:
 .ansi:
     mov byte [prefix], 0
     cmp al, 'A'
-    je .up
+    je .ignore
     cmp al, 'B'
     je .down
     cmp al, 'C'
@@ -196,9 +197,6 @@ decode:
     jmp .ignore
 .ignore:
     xor eax, eax
-    ret
-.up:
-    mov al, 'w'
     ret
 .down:
     mov al, 's'
@@ -565,7 +563,7 @@ print:
 
 title_text db 'S T A C K L I N E',0
 border_text db '+--------------------+',0
-move_text db 'ARROWS / WASD   Move and rotate',0
+move_text db 'LEFT/RIGHT Move   W Rotate',0
 drop_text db 'SPACE Drop      P Pause',0
 misc_text db 'R Restart       Q Quit',0
 score_text db 'Score ',0
@@ -615,3 +613,17 @@ pieces:
     db 1,2,0,0,0,1,0,2
     db 0,1,2,0,1,0,0,0
     db 0,0,1,2,1,1,1,0
+
+; Keep the original game layout and checkpoint return addresses intact.
+clear_rows_with_audio:
+    push dword [lines]
+    call clear_rows
+    pop ecx
+    cmp ecx, [lines]
+    je .done
+    pushad
+    mov eax, 25
+    int 0x80
+    popad
+.done:
+    ret

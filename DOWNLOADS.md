@@ -12,6 +12,9 @@
 
 ## GlyphJet OS disk images and UTM bundles
 
+- [Latest GlyphJet OS 0.6.8 UTM bundle, all games and apps](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-Stackline-Audio-UTM.zip?raw=true) · [Gallery](./GlyphJet-OS-0.6.8/Gallery.md)
+- [Sony HB-10P standalone MSX emulator](./Sony-HB10P-MSX/Sony-HB10P-MSX-GlyphJet-0.6.8-Standalone.zip?raw=true) · [Demo screenshot](./Sony-HB10P-MSX/orbital-courier.png)
+- [Stackline — Tetris Clone, final standalone release](./Stackline/Stackline-Tetris-Clone-Final-GlyphJet-0.6.8.zip?raw=true) · [Screenshot](./Stackline/stackline-final.png)
 - [GlyphJet OS 0.6.8 Joystick Labels UTM bundle with 14 games](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-Joystick-Labels-UTM.zip?raw=true)
 - [GlyphJet OS 0.6.8 UTM bundle with ten games and apps](./GlyphJet-OS-0.6.8/GlyphJet-OS-0.6.8-All-Games-and-Apps-Steal-A-Car-0.4.1-Save-State-UTM.zip?raw=true)
 - [Steal A Car 0.4.1 standalone game and source](./Steal-A-Car/Steal-A-Car-0.4.1-GlyphJet-OS-0.6.8-Save-State.zip?raw=true) · [Screenshot](./Steal-A-Car/steal-a-car-0.4.1.png)
