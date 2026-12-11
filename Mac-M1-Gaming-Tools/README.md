@@ -29,12 +29,6 @@ This capture shows DOSBox’s built-in mapper with a USB joystick button assigne
 
 ![DOSBox built-in mapper with a USB joystick binding](screenshots/dosbox-controller-mapping.webp)
 
-### Native CD-i on macOS
-
-This capture shows the installed app before applying the new icon.
-
-![Native CD-i app on the macOS desktop](screenshots/native-cd-i-desktop.webp)
-
 ## Additional icons
 
 - [SIGIL Mapper icon](icons/SIGIL-Mapper.webp)
